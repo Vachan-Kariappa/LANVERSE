@@ -1,0 +1,104 @@
+{
+  "name": "lanverse",
+  "productName": "LANVERSE",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LANVERSE \u2014 Your Network. Your Universe. Local multiplayer gaming for Windows.",
+  "author": "Vachan, Vaishnav, Shubash",
+  "license": "MIT",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --outfile=dist-server/server.js --external:vite --external:express --external:ws",
+    "start": "node --input-type=module -e \"process.env.NODE_ENV='production'; await import('./dist-server/server.js')\"",
+    "preview": "vite preview",
+    "clean": "node scripts/clean.mjs",
+    "lint": "tsc --noEmit",
+    "bundle:server": "esbuild server.ts --bundle --platform=node --format=esm --outfile=dist-server/server.js --external:vite --external:express --external:ws",
+    "build:windows": "node scripts/build-desktop.mjs",
+    "dist:windows": "npm run build:windows",
+    "test:games": "tsx scripts/test-all-games.ts",
+    "test:websocket": "tsx scripts/test-websocket-e2e.ts",
+    "test:players": "tsx scripts/test-player-capacity.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "canvas-confetti": "^1.9.4",
+    "chess.js": "^1.4.0",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "ws": "^8.18.2"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^5.0.0",
+    "autoprefixer": "^10.4.21",
+    "electron": "^37.2.6",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite": "^7.1.0"
+  },
+  "build": {
+    "appId": "com.lanverse.desktop",
+    "productName": "LANVERSE",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-server/**/*",
+      "desktop/main.cjs",
+      "package.json",
+      "assets/lanverse-icon.png"
+    ],
+    "extraMetadata": {
+      "main": "desktop/main.cjs"
+    },
+    "icon": "assets/lanverse-icon.ico",
+    "win": {
+      "icon": "assets/lanverse-icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "LANVERSE-${version}-${arch}.${ext}",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LANVERSE",
+      "installerIcon": "assets/lanverse-icon.ico",
+      "uninstallerIcon": "assets/lanverse-icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": null
+  }
+}

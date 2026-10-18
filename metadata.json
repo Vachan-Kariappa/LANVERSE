@@ -1,0 +1,6 @@
+{
+  "name": "LANVERSE",
+  "description": "LANVERSE — Local Multiplayer Gaming. Your Network. Your Universe. A retro-inspired desktop and local LAN multiplayer hub with complete multiplayer games including Wumpus Protocol.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
