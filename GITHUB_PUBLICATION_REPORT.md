@@ -4,58 +4,61 @@ Report date: 2026-12-02
 
 ## Final status
 
-**PUBLISHED SUCCESSFULLY**
+**BLOCKED — TECHNICAL ISSUES REMAIN**
 
-LANVERSE v1.1.0 is published with four downloadable Electron release assets. The release workflow, its automated checks, and GitHub SHA-256 asset digests were verified. Tauri installers were excluded because the Tauri runtime does not start the LANVERSE server.
+LANVERSE v1.1.1 source changes are pushed, and the annotated tag exists, but no v1.1.1 GitHub Release or public assets were created. The tag-triggered workflow failed in the all-games regression script before package assembly. The failure exposed a nondeterministic Flip Seven test assumption. The tag is immutable under the requested preservation rules, so it has not been moved or overwritten.
 
-## Repository and history
+## Repository, source, and tags
 
 - Repository: https://github.com/Vachan-Kariappa/LANVERSE
-- Updated branch: `main`
-- Release source commit: `3439bea388101d64e225932d9fc05fde694d610f`
-- Release branch: `release/1.1.0` at the same source commit
-- GitHub Release: https://github.com/Vachan-Kariappa/LANVERSE/releases/tag/v1.1.0
-- Workflow run: https://github.com/Vachan-Kariappa/LANVERSE/actions/runs/46853408958 (run 5, success)
-- The release workflow used `contents: write` and published assets automatically.
+- Branch updated: `main`
+- v1.1.1 tagged source commit: `7a970fb386cf91e916308b4f8cd344a4fe20bec4` (`Release LANVERSE 1.1.1`)
+- Annotated `v1.1.1` tag object: `12cf35380669b04836ebf1a717b5ae3bd700d664`
+- Tag commit: `7a970fb386cf91e916308b4f8cd344a4fe20bec4`
+- Preflight workflow: https://github.com/Vachan-Kariappa/LANVERSE/actions/runs/46859684066 (run 6, success; no release publication)
+- Tag workflow: https://github.com/Vachan-Kariappa/LANVERSE/actions/runs/46860504333 (run 7, failure)
+- v1.1.1 GitHub Release: none (GitHub API returned 404); no assets are publicly attached.
 
-The existing v1.0.0 tag still points to `67f0d49a447e4f3c5e53f4ea979e8b41ef9a76e1`. Its existing release (ID `416304517`) and two assets remain present and unchanged.
+The existing v1.0.0 tag/release and v1.1.0 tag/release remain present and unchanged. v1.0.0 still points to `67f0d49a447e4f3c5e53f4ea979e8b41ef9a76e1`. The annotated v1.1.0 tag object remains `9493f88ff0378903ee7a56831e343b9d4d6204f9`, pointing to `fdbbadfaf5c57fdb22362d2e34d423474a850186`. Its four published assets remain unchanged.
 
-### Immutable v1.1.0 tag note
+## Requested UI cleanup and feature origin
 
-The existing annotated `v1.1.0` tag was not moved or overwritten. Its tag object is `9493f88ff0378903ee7a56831e343b9d4d6204f9`, pointing to commit `fdbbadfaf5c57fdb22362d2e34d423474a850186`. The successful workflow ran from the later `release/1.1.0` branch commit `3439bea388101d64e225932d9fc05fde694d610f` to work around dependency/type-check fixes required after the tag had already been created. Therefore the assets are built from the later source, while the tag's source snapshot does not contain those follow-up fixes and was not independently rebuilt. Do not move the existing tag; if source-at-tag reproducibility is required, publish a new patch version/tag.
+- Removed the Home page Practice vs AI instant-match entry and its associated handler/imports.
+- Removed the Home page Windows ZIP download option and the About dialog's Windows ZIP/EXE download controls; retained About overview, LAN instructions, credits, and close navigation.
+- Removed unused static `/downloads` packaging copies. Versioned release ZIP/installer packaging and GitHub release assets/workflow remain configured.
+- Retained the Lobby AI bot slot-filling control and multiplayer functionality.
+- Source and built frontend searches found no Practice vs AI UI entry, `/downloads/` links, or Windows download controls.
+- Git history (`git log -S` and blame) shows the Practice vs AI Home shortcut was introduced in commit `fdbbadfaf5c57fdb22362d2e34d423474a850186`, “Release LANVERSE 1.1.0”, dated 2026-12-02 14:52:41 +05:30. It directly hosted a Connect 4 match and added a bot; no dedicated route or component existed. The Lobby bot functionality is separate and remains.
 
-## Published assets and verification
+## Modified files
 
-All assets returned HTTP 200 on download checks. GitHub's SHA-256 digests match the downloaded `SHA256SUMS.txt` entries for the executable, ZIP, and release notes.
+- UI: `src/App.tsx`, `src/components/AboutModal.tsx`, `src/components/LobbyView.tsx`
+- Packaging/workflow: `scripts/package-zip.py`, `scripts/build-desktop.mjs`, `.github/workflows/release-windows.yml`
+- Version metadata: `package.json`, `package-lock.json`, `scripts/release-tooling/package.json`, `scripts/release-tooling/package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`
+- Documentation: `README.md`, `BUILD-WINDOWS.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`, `GITHUB_PUBLICATION_REPORT.md`
+- Follow-up reliability fix: `scripts/test-all-games.ts` uses an injected deterministic Flip Seven shuffle for its initial-deal assertion. This test-only fix was made after the immutable v1.1.1 tag and does not alter game logic.
 
-| Asset | Size (bytes) | SHA-256 |
-|---|---:|---|
-| `LANVERSE-1.1.0-x64.exe` | 115,343,360 | `2e2d537327d480431bf507cca92989f5151c6ad277c8517e8bd2cf817d90beab` |
-| `LANVERSE-1.1.0-Windows-x64.zip` | 115,540,251 | `41d5fcfcb55130196b0b644ac117d107030dd95a7c5e544ae9bc4ea48252b3fa` |
-| `SHA256SUMS.txt` | 269 | `d34ec6b412234217846bf2e4e7f7742245f000d1bf5038d8b2540472790295cc` |
-| `RELEASE_NOTES.md` | 1,491 | `c7693ab8a2b626e612a229e9c84c31e09dcef2ce0ab97c3d450ca131e33ecb1e` |
-
-No Tauri installers, MSI, or separate setup EXE were published.
-
-## Flip Seven regression fix
-
-The earlier WebSocket test failure came from nondeterministic test assumptions, not a game-engine turn-validation defect. Test-only RNG injection preserves secure production randomness. The E2E test now initializes and validates clients and legal turn/phase before actions, verifies invalid-action non-mutation and private projections, and exercises reconnect, restart, duplicate-action rejection, and consistent public state.
-
-## Verification results
+## Build and test results
 
 | Check | Result | Details |
 |---|---|---|
-| `npm ci` | PASS | Lockfile install completed; zero vulnerabilities reported by install audit. |
-| `npm run lint` | PASS | CI TypeScript check. |
-| `npm run build` | PASS | Production frontend/server build; Vite reports a non-fatal >500 kB chunk warning. |
-| Regression suite | PASS | All 18 workflow scripts passed: all-games, five game-specific engines, general WebSocket, five game WebSocket suites, private-state, resume, bot automation, chess bot, player capacity, and bounded stress. |
-| Dependency audits | PASS | Production dependencies, Windows release tooling, and packaged Electron dependencies audited in CI. |
-| Electron package | PASS | CI built and audited the Windows package. A local packaged Electron smoke test started the embedded server, returned v1.1.0 from `/api/health`, and shut the server down when the app closed. |
-| Asset publication | PASS | Four expected assets are attached to the v1.1.0 release; download checks returned HTTP 200 and SHA-256 values match. |
-| Tauri | EXCLUDED | Tauri currently starts a shell only and does not launch/connect to the LANVERSE server. No Tauri installers were published. |
+| Dependency installation | PASS | Root and release-tooling `npm ci` completed; install audits reported zero vulnerabilities. |
+| `npm run lint` | PASS | Local and tag-workflow lint/type-check passed. |
+| `npm run build` | PASS | Local and tag-workflow production builds passed. Vite emitted the existing non-fatal >500 kB chunk warning. |
+| All-games regression | FAIL on tag run; PASS after fix locally | Tag run failed at `test-all-games.ts` because its unseeded opening draw sometimes dealt an action card, invalidating the assumption that exactly two cards were consumed. The regression test now injects a deterministic shuffle. `npm run test:games` passed five consecutive times after the fix. |
+| Full 18-script regression suite | PASS locally after test fix; FAIL on tagged workflow attempt | All 18 scripts passed locally after the deterministic test fix. The tag workflow run stopped at the first all-games script; later suites, audits, packaging, and publication were skipped. |
+| Windows CI preflight | PASS | Run 6 on the exact source commit passed lint, production build, all 18 scripts, dependency audits, Electron packaging, packaged dependency audit, and asset/checksum assembly. The workflow uploaded a non-public CI artifact `LANVERSE-1.1.1-Windows-x64` (230,550,770 bytes); release publication was correctly skipped on the preflight branch. |
+| Tag-triggered release workflow | FAIL | Run 7 validated the tag/source commit and passed lint/build, then failed the nondeterministic all-games initial-deal assertion. It did not build release files or publish a release. |
+| Local Windows package | PARTIAL | `npm run build:windows` created the Electron app and ZIP. Local `npm run finalize:release` failed in IExpress; hosted Windows CI preflight successfully finalized the installer and checksums. |
+| Packaged Electron smoke test | PASS | Local packaged Electron launched the embedded server; `/api/health` returned version 1.1.1, `/api/network-info` reported port 3133 and the host's LAN IP, and the health endpoint stopped responding after the app exited. |
+| UI verification | PASS | Home/About browser checks confirmed the unwanted controls and shortcut are gone and remaining About information is present. Built `dist` search found no unwanted UI strings/links. |
+| Public assets/checksums | NOT PUBLISHED | No GitHub Release assets exist for v1.1.1; therefore no public download or release checksum verification is claimed. |
+| Tauri | EXCLUDED | Tauri still does not start/connect to the LANVERSE server. No Tauri installers are included. |
 
 ## Outstanding manual checks
 
-NOT TESTED: physical multi-device LAN host/join, full live multiplayer match, accessibility and keyboard checks, Windows SmartScreen, and visual acceptance of every game screen. The released Electron installer was not separately installed and manually accepted on a clean Windows machine. Do not treat these checks as passed.
+NOT TESTED: physical multi-device LAN host/join, a full live multiplayer match between devices, clean-machine installer acceptance, Windows SmartScreen, accessibility/keyboard checks, and visual acceptance of every game screen. Local host network information and single-machine Electron health were tested; they do not prove physical LAN connectivity.
 
-The follow-up `main` commit also records the legacy game-appearance options needed for the expanded `GameId` type. The immutable `v1.1.0` tag/source mismatch described above remains the outstanding source-provenance issue; do not retag it.
+## Remaining action
+
+Do not move or overwrite `v1.1.1`. To publish a release with the deterministic regression fix included and all checks passing from the tagged source, authorize a new patch version/tag (for example `v1.1.2`). Until then, v1.1.1 remains blocked and has no GitHub Release assets.

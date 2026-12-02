@@ -176,7 +176,15 @@ try {
   console.log('✓ Color Cards passed');
 
   console.log('Testing Flip Seven...');
-  const flipSeven = new ServerFlipSevenGame(dummyPlayers.slice(0, 2));
+  let shuffleCall = 0;
+  const flipSeven = new ServerFlipSevenGame(dummyPlayers.slice(0, 2), {
+    randomInt: maxExclusive => {
+      const call = shuffleCall++;
+      if (call === 0) return 0;
+      if (call === 1) return 1;
+      return maxExclusive - 1;
+    }
+  });
   const flipSevenState = flipSeven.getState();
   if (flipSevenState.players.length !== 2 || flipSevenState.drawPileCount !== 92) {
     throw new Error('Flip Seven initial deal failed');
