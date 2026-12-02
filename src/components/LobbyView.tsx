@@ -297,7 +297,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       onAddBot?.();
                     }}
                     className="retro-btn text-xs px-2.5 py-1 rounded-md flex items-center gap-1 font-mono font-bold text-[var(--accent-primary)] hover:bg-[var(--bg-secondary)]"
-                    title="Add an AI Bot to practice or fill player slots"
+                    title="Add an AI Bot to fill the remaining player slots"
                   >
                     <Bot className="w-3.5 h-3.5" />
                     <span>+ Add AI Bot</span>

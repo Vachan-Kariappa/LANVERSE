@@ -1,22 +1,20 @@
-# LANVERSE v1.1.0
+# LANVERSE v1.1.1
 
-LANVERSE v1.1.0 expands the original LAN multiplayer desktop hub with additional authoritative games, new Chain Reaction board geometries, and Windows packaging and session-security improvements.
+LANVERSE v1.1.1 removes the unrequested Home page Practice vs AI shortcut and the in-app Windows download controls. LAN room hosting/joining, multiplayer games, and Lobby AI bot slot-filling remain available.
 
-## Highlights
+## Changes
 
-- Fifteen registered games, including BLOCKADE, FLIP SEVEN, WEREWOLF, LOSER'S GAMBLE, and FUTURE KINGDOM.
-- Chain Reaction supports Classic Square, Cairo Pentagon, truncated-square Octagon, and regular Hexagon graph boards.
-- Hidden-information games use player-specific state projections. Reconnect credentials rotate on successful resume.
-- The Electron Windows package embeds the LAN server and is the verified self-contained Windows app. Tauri installers are intentionally excluded because their runtime does not start the LAN server.
-- The `.exe` release asset is a self-extracting per-user installer; the ZIP is the portable application bundle.
-- The GitHub workflow builds the release packages and publishes them for a matching version tag.
+- Removed the Home page's Practice vs AI instant-match card.
+- Removed Windows package download controls from the Home page and About dialog.
+- Removed the unused static `/downloads` copies from packaging; GitHub Release assets and release packaging remain.
+- Added release workflow validation that the built source commit matches the pushed version tag.
 
 ## Verification
 
-Automated engine, WebSocket, private-state, reconnect, bot, and bounded stress tests are run for this release. Physical multi-device LAN play, full live-match acceptance, installed-app acceptance, Tauri server integration, responsive and accessibility checks, and Windows SmartScreen acceptance remain outstanding and are not claimed as passed here.
+The v1.1.1 tag workflow runs type-checking, the production build, all 18 engine/WebSocket/privacy/reconnect/bot/stress regression scripts, dependency audits, Electron packaging, and release asset checksum generation. Physical multi-device LAN play, full live-match acceptance, accessibility, Windows SmartScreen, and clean-machine installer acceptance remain manual checks and are not claimed as passed.
 
 ## Windows assets
 
-- `LANVERSE-1.1.0-x64.exe` (per-user installer)
-- `LANVERSE-1.1.0-Windows-x64.zip`
+- `LANVERSE-1.1.1-x64.exe` (per-user installer)
+- `LANVERSE-1.1.1-Windows-x64.zip` (portable application bundle)
 - `SHA256SUMS.txt`

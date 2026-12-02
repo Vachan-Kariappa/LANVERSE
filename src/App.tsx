@@ -7,9 +7,7 @@ import {
   ArrowRight,
   ShieldCheck,
   Gamepad2,
-  Share2,
-  Download,
-  Bot
+  Share2
 } from 'lucide-react';
 import {
   AnimalAvatar,
@@ -649,31 +647,6 @@ export default function App() {
                     <span>Join a Game</span>
                   </button>
 
-                  <button
-                    onClick={async () => {
-                      soundService.playClick();
-                      await handleStartHost(playerName, avatar, 'connect4', '10min');
-                      setTimeout(() => {
-                        socketService.addBot();
-                      }, 400);
-                    }}
-                    className="retro-btn w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 shadow-[4px_4px_0px_var(--shadow-color)] text-indigo-600 dark:text-indigo-400 font-bold"
-                    title="Start an instant match with an AI Bot"
-                  >
-                    <Bot className="w-4 h-4" />
-                    <span>Practice vs AI</span>
-                  </button>
-
-                  <a
-                    href="/downloads/LANVERSE-Windows-x64.zip"
-                    download="LANVERSE-Windows-x64.zip"
-                    onClick={() => soundService.playClick()}
-                    className="retro-btn w-full sm:w-auto px-4 py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 shadow-[4px_4px_0px_var(--shadow-color)] text-[var(--accent-primary)] font-bold"
-                    title="Download standalone Windows desktop build (.exe inside)"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Windows App Bundle (.zip)</span>
-                  </a>
                 </div>
               </div>
 

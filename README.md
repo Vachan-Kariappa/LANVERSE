@@ -80,10 +80,10 @@ A polished retro desktop and local multiplayer gaming hub for Windows and modern
 ## 💻 Windows Desktop App Installation
 
 Download the installer from GitHub Releases:
-- `LANVERSE-1.1.0-x64.exe` (self-extracting per-user installer), or
-- `LANVERSE-1.1.0-Windows-x64.zip` (portable application bundle)
+- `LANVERSE-1.1.1-x64.exe` (self-extracting per-user installer), or
+- `LANVERSE-1.1.1-Windows-x64.zip` (portable application bundle)
 
-Run the installer to extract and launch LANVERSE under your user profile, or extract the ZIP and launch `LANVERSE.exe` from its `LANVERSE` folder. The Node.js server runtime is bundled with the Electron application; end users do not need to install Node.js or developer tools. Tauri NSIS/MSI installers are excluded from this release because their packaged runtime does not start the LANVERSE server.
+Run the installer to extract and launch LANVERSE under your user profile, or extract the ZIP and launch `LANVERSE.exe` from its `LANVERSE` folder. The Node.js server runtime is bundled with the Electron application; end users do not need to install Node.js or developer tools. Tauri NSIS/MSI installers remain excluded because their packaged runtime does not start the LANVERSE server.
 
 ---
 

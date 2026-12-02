@@ -12,11 +12,6 @@ release_dir = os.path.join('release', f'LANVERSE-{version}-Windows-x64')
 os.makedirs(release_dir, exist_ok=True)
 output_zip = os.path.join('dist-desktop', f'LANVERSE-{version}-Windows-x64.zip')
 generic_zip = 'dist-desktop/LANVERSE-Windows-x64.zip'
-public_dir = 'public/downloads'
-dist_dir = 'dist/downloads'
-
-os.makedirs(public_dir, exist_ok=True)
-os.makedirs(dist_dir, exist_ok=True)
 
 print(f"Zipping {source_dir} -> {output_zip}...")
 with zipfile.ZipFile(output_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
@@ -31,9 +26,6 @@ with zipfile.ZipFile(output_zip, 'w', zipfile.ZIP_DEFLATED) as zipf:
 size_mb = os.path.getsize(output_zip) / (1024 * 1024)
 print(f"Archive created: {output_zip} ({size_mb:.2f} MB)")
 
-# Copy to public and dist downloads
-shutil.copyfile(output_zip, os.path.join(public_dir, 'LANVERSE-Windows-x64.zip'))
-shutil.copyfile(output_zip, os.path.join(dist_dir, 'LANVERSE-Windows-x64.zip'))
 shutil.copyfile(output_zip, generic_zip)
 
 # Ensure the packaged app entrypoint exists inside the ZIP.
@@ -63,4 +55,4 @@ with open(os.path.join(release_dir, 'SHA256SUMS.txt'), 'w', encoding='ascii', ne
                 digest.update(block)
         manifest.write(f'{digest.hexdigest()}  {name}\n')
 
-print("Deployable Windows packages ready in public/downloads and dist-desktop!")
+print("Release ZIP package ready in dist-desktop and the versioned release directory.")

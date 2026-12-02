@@ -12,15 +12,18 @@ Requirements for a developer/build machine:
 Open **Command Prompt** in the project folder and run:
 
 ```bat
-npm install
+npm ci
+npm ci --prefix scripts/release-tooling
 npm run build:windows
+npm run finalize:release
 ```
 
-The build creates these files in `release/`:
-- `LANVERSE-1.0.0-x64.exe` — Windows installer
-- `LANVERSE-1.0.0-x64.zip` — portable application folder archive
+The build creates the versioned ZIP in `release/`. Run `npm run finalize:release` to create the self-extracting installer and SHA-256 manifest:
+- `LANVERSE-1.1.1-Windows-x64.zip` — portable application folder archive
+- `LANVERSE-1.1.1-x64.exe` — self-extracting per-user installer
+- `SHA256SUMS.txt` — checksums for the release assets
 
-The installer creates Start Menu and Desktop shortcuts. The packaged Electron runtime and application dependencies are bundled; end users do not need to install Node.js, Python, Rust, or npm.
+The installer extracts and launches LANVERSE under the current user's profile. The packaged Electron runtime and application dependencies are bundled; end users do not need to install Node.js, Python, Rust, or npm.
 
 ## Run locally during development
 
@@ -33,7 +36,7 @@ Open `http://localhost:3000` in a browser. To run the desktop package, use `npm 
 
 ## Automated Windows build on GitHub
 
-The workflow `.github/workflows/release-windows.yml` runs on Windows, builds the installer and portable ZIP, checks that the artifacts are non-empty, and uploads them as a workflow artifact. To publish both files as a GitHub Release, push a version tag such as `v1.0.0` after pushing the source repository.
+The workflow `.github/workflows/release-windows.yml` can run on a `release/**` branch for validation without publishing. A pushed `v*` tag triggers the release build; it validates that the tag matches `package.json` and the checked-out source commit, builds the Electron app and installer, runs regression checks, generates SHA-256 checksums, and publishes the ZIP, installer, checksum manifest, and release notes to that GitHub Release.
 
 ## Important packaging notes
 

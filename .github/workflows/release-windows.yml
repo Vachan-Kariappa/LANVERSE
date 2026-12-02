@@ -44,13 +44,18 @@ jobs:
           $releaseTag = ''
           if ("${{ github.ref_type }}" -eq "tag") {
             $releaseTag = "${{ github.ref_name }}"
-          } elseif ("${{ github.ref_type }}" -eq "branch" -and "${{ github.ref_name }}".StartsWith('release/')) {
-            $releaseTag = 'v' + "${{ github.ref_name }}".Substring(8)
           }
           "LANVERSE_VERSION=$version" >> $env:GITHUB_ENV
           "LANVERSE_RELEASE_TAG=$releaseTag" >> $env:GITHUB_ENV
           if ($releaseTag -and $releaseTag -ne "v$version") {
             throw "Release tag $releaseTag does not match package version $version."
+          }
+          if ($releaseTag) {
+            $tagCommit = (git rev-parse "${releaseTag}^{commit}").Trim()
+            $sourceCommit = (git rev-parse HEAD).Trim()
+            if ($sourceCommit -ne $tagCommit -or $sourceCommit -ne "${{ github.sha }}") {
+              throw "Release source $sourceCommit does not match tag commit $tagCommit or event commit ${{ github.sha }}."
+            }
           }
 
       - name: Lint and type-check

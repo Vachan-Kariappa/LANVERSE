@@ -1,5 +1,12 @@
 # LANVERSE Changelog
 
+## 1.1.1 - 2026-12-02
+
+- Removed the Home page's Practice vs AI shortcut and both Home/About in-app Windows package download areas; GitHub Releases remain the desktop download source.
+- Kept the Lobby's AI bot control for filling multiplayer player slots.
+- Removed unused static `/downloads` copies from the Electron packaging process while retaining the versioned release ZIP, installer, checksum manifest, and release workflow.
+- Added tag/checkout commit validation so release assets are built from the exact version-tagged source.
+
 ## 1.1.0 - 2026-12-02
 
 - Expanded the library to 15 games, including BLOCKADE, FLIP SEVEN, WEREWOLF, LOSER'S GAMBLE, and FUTURE KINGDOM.

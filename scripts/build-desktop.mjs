@@ -55,10 +55,9 @@ execSync(
 );
 
 // 4. Archive into deployable zip
-console.log('📦 4/4 Creating deployable ZIP archive & downloadables...');
+console.log('📦 4/4 Creating release ZIP archive...');
 execSync('python scripts/package-zip.py', { stdio: 'inherit' });
 
 console.log('\n🎉 LANVERSE Windows Executable Build Complete!');
 console.log('📁 Executable: dist-desktop/LANVERSE-win32-x64/LANVERSE.exe');
 console.log('📦 ZIP Bundle:  dist-desktop/LANVERSE-Windows-x64.zip');
-console.log('🌐 Web Route:   public/downloads/LANVERSE-Windows-x64.zip & LANVERSE.exe');
