@@ -35,7 +35,7 @@ if (!fs.existsSync(path.join('desktop', 'main.cjs'))) {
   throw new Error('Tracked Electron entrypoint is missing at desktop/main.cjs.');
 }
 fs.copyFileSync(path.join('desktop', 'main.cjs'), 'desktop-build/main.cjs');
-fs.copyFileSync('src-tauri/icons/icon.png', 'desktop-build/icon.png');
+fs.copyFileSync('assets/lanverse-icon.png', 'desktop-build/icon.png');
 
 // Copy dist and dist-server into desktop-build
 fs.rmSync('desktop-build/dist', { recursive: true, force: true });
@@ -50,7 +50,7 @@ execSync('npm.cmd install --omit=dev --ignore-scripts', { cwd: path.resolve('des
 console.log('🔨 3/4 Running Electron Packager for win32-x64...');
 fs.rmSync(path.join('dist-desktop', 'LANVERSE-win32-x64'), { recursive: true, force: true });
 execSync(
-  'npx.cmd --yes @electron/packager@18.3.6 desktop-build LANVERSE --platform=win32 --arch=x64 --electron-version=31.6.0 --out=dist-desktop --overwrite',
+  'npx.cmd --yes @electron/packager@18.3.6 desktop-build LANVERSE --platform=win32 --arch=x64 --electron-version=31.6.0 --icon=assets/lanverse-icon.ico --out=dist-desktop --overwrite',
   { stdio: 'inherit' }
 );
 

@@ -1,5 +1,11 @@
 # LANVERSE Changelog
 
+## 1.1.3 - 2026-12-02
+
+- Corrected the Windows Electron window, packaged executable, and installer icons to use the approved LANVERSE cat logo.
+- Replaced the Tauri placeholder icons and added the approved logo as the website favicon.
+- Confirmed the per-user installer does not create Desktop or Start Menu shortcuts.
+
 ## 1.1.2 - 2026-12-02
 
 - Carries forward the Home Practice vs AI and Home/About Windows download cleanup; the earlier v1.1.1 tag was not published as a GitHub Release.

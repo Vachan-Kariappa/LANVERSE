@@ -37,6 +37,7 @@ execFileSync('powershell.exe', [
   version
 ], { stdio: 'inherit' });
 await rcedit(installerPath, {
+  icon: path.resolve('assets/lanverse-icon.ico'),
   'file-version': version,
   'product-version': version,
   'version-string': {
