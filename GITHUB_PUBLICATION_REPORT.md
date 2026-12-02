@@ -2,7 +2,63 @@
 
 Report date: 2026-12-02
 
-## Final status
+## Current release: v1.1.3
+
+**PUBLISHED SUCCESSFULLY**
+
+LANVERSE v1.1.3 corrects icon branding across the Electron package, website, and Tauri configuration. The release was built and published from the exact source commit referenced by its annotated tag.
+
+- Repository: https://github.com/Vachan-Kariappa/LANVERSE
+- Branch: `main`
+- Source commit: `78f24dbf1dd396dc04bdb81843932b3f43257f87` (`Release LANVERSE 1.1.3`)
+- Annotated tag: `v1.1.3` (tag object `e6a3bb1f33fa68d24c823d88f94b228cf093f69d`, target `78f24dbf1dd396dc04bdb81843932b3f43257f87`)
+- GitHub Release: https://github.com/Vachan-Kariappa/LANVERSE/releases/tag/v1.1.3
+- Successful Windows workflow: https://github.com/Vachan-Kariappa/LANVERSE/actions/runs/46874598903 (run 10)
+- Existing v1.0.0, v1.1.0, v1.1.1, and v1.1.2 tags were not moved or overwritten.
+
+### Icon audit
+
+- The approved `assets/lanverse-icon.ico` has 32-bit frames at 16, 24, 32, 48, 64, 128, and 256 pixels.
+- Before correction, Tauri's ICO and PNG were the gold star placeholder. Electron copied the placeholder PNG for its BrowserWindow and did not pass an ICO to Electron Packager, so the existing EXE showed Electron's atom icon. `index.html` had no favicon declaration, and the IExpress installer had no icon resource set.
+- Electron now copies the approved PNG for the BrowserWindow/taskbar and passes the approved ICO to Electron Packager. The release finalizer embeds the same ICO in the installer with `rcedit`.
+- The actual published installer and the EXE extracted from the published ZIP were inspected; both show the approved LANVERSE artwork. The packaged window PNG has the same SHA-256 as `assets/lanverse-icon.png`.
+- The Tauri icon files now match the approved ICO/PNG, and the production page serves `/lanverse-icon.png`.
+- The installer does not create Desktop or Start Menu shortcuts; no installer-created shortcuts exist to verify.
+- Tauri installers remain excluded because the packaged Tauri runtime is not verified to start the LANVERSE server.
+
+### v1.1.3 assets and checksum verification
+
+All four release assets were downloaded. The executable, ZIP, and release notes match `SHA256SUMS.txt`; downloaded sizes match GitHub Release metadata.
+
+| Asset | Size (bytes) | SHA-256 |
+|---|---:|---|
+| [LANVERSE-1.1.3-x64.exe](https://github.com/Vachan-Kariappa/LANVERSE/releases/download/v1.1.3/LANVERSE-1.1.3-x64.exe) | 115,699,712 | `4311c3d7cf7365aeb2b93312f9222aeca3d10692f6da3f1767957a7f9878a023` |
+| [LANVERSE-1.1.3-Windows-x64.zip](https://github.com/Vachan-Kariappa/LANVERSE/releases/download/v1.1.3/LANVERSE-1.1.3-Windows-x64.zip) | 117,322,302 | `30ea23b788850ae7ca8d53015de0f7c266de7bfa4ff079753322428234becdb4` |
+| [SHA256SUMS.txt](https://github.com/Vachan-Kariappa/LANVERSE/releases/download/v1.1.3/SHA256SUMS.txt) | 269 | `3c90c2e53640e0eb0c255e88999efbd5b053e951fe11b89e5dc3e1a9e480865e` |
+| [RELEASE_NOTES.md](https://github.com/Vachan-Kariappa/LANVERSE/releases/download/v1.1.3/RELEASE_NOTES.md) | 1,277 | `9b7a116f757bbb45ef4a88888018ba433445c862e08b1f1026ea772a2b85eb1d` |
+
+### v1.1.3 checks
+
+| Check | Result | Details |
+|---|---|---|
+| `npm run lint` | PASS | Local and Windows release workflow. |
+| `npm run build` | PASS | Local and Windows release workflow; existing non-fatal Vite chunk-size warning remains. |
+| Regression suite | PASS | All 18 engine, multiplayer, reconnect/privacy, bot, and stress scripts passed locally and in the Windows workflow. |
+| Dependency audits | PASS | Production, Windows release tooling, and packaged Electron dependency audits passed in the workflow. |
+| Electron package build | PASS | Local and Windows workflow builds completed from the tagged source. |
+| EXE/ZIP icon inspection | PASS | Extracted published EXE icons match the approved art; packaged BrowserWindow PNG hash matches the official PNG. |
+| Favicon | PASS | Production preview referenced `/lanverse-icon.png`; it returned HTTP 200 as a 1,614,541-byte PNG. |
+| Release assets/checksums | PASS | All four files downloaded; manifest hashes and GitHub asset sizes match. SHA-256 of the manifest itself: `3c90c2e53640e0eb0c255e88999efbd5b053e951fe11b89e5dc3e1a9e480865e`. |
+| Local installer finalization | PARTIAL | Local IExpress returned exit code 1. GitHub's Windows workflow successfully finalized and published the installer; a disposable `rcedit` check confirmed icon embedding. |
+| Packaged app window/health | NOT VERIFIED | A Computer Use launch attempt produced no accessible LANVERSE window and the local health endpoint did not respond. No claim is made that the v1.1.3 window/taskbar appearance or runtime startup was manually verified. |
+
+### Outstanding manual checks
+
+NOT TESTED: in-use Windows title bar/taskbar visual check, clean-machine application launch and installer acceptance, physical LAN/multiplayer, Windows SmartScreen, and accessibility/keyboard checks. Tauri runtime/installers remain excluded. Desktop and Start Menu shortcuts are not created by this installer.
+
+## Historical v1.1.2 publication record
+
+### Historical final status
 
 **PUBLISHED SUCCESSFULLY**
 
