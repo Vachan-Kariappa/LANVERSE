@@ -19,8 +19,8 @@ npm run finalize:release
 ```
 
 The build creates the versioned ZIP in `release/`. Run `npm run finalize:release` to create the self-extracting installer and SHA-256 manifest:
-- `LANVERSE-1.1.1-Windows-x64.zip` — portable application folder archive
-- `LANVERSE-1.1.1-x64.exe` — self-extracting per-user installer
+- `LANVERSE-1.1.2-Windows-x64.zip` — portable application folder archive
+- `LANVERSE-1.1.2-x64.exe` — self-extracting per-user installer
 - `SHA256SUMS.txt` — checksums for the release assets
 
 The installer extracts and launches LANVERSE under the current user's profile. The packaged Electron runtime and application dependencies are bundled; end users do not need to install Node.js, Python, Rust, or npm.

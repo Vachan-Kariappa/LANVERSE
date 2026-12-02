@@ -1,5 +1,11 @@
 # LANVERSE Changelog
 
+## 1.1.2 - 2026-12-02
+
+- Carries forward the Home Practice vs AI and Home/About Windows download cleanup; the earlier v1.1.1 tag was not published as a GitHub Release.
+- Made the all-games Flip Seven initial-deal regression deterministic without changing game randomness or game logic.
+- Retains exact tag-to-source validation for Windows release builds.
+
 ## 1.1.1 - 2026-12-02
 
 - Removed the Home page's Practice vs AI shortcut and both Home/About in-app Windows package download areas; GitHub Releases remain the desktop download source.

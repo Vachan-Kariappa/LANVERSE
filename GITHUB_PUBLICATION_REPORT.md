@@ -4,9 +4,9 @@ Report date: 2026-12-02
 
 ## Final status
 
-**BLOCKED — TECHNICAL ISSUES REMAIN**
+**SOURCE PUSHED — RELEASE PENDING**
 
-LANVERSE v1.1.1 source changes are pushed, and the annotated tag exists, but no v1.1.1 GitHub Release or public assets were created. The tag-triggered workflow failed in the all-games regression script before package assembly. The failure exposed a nondeterministic Flip Seven test assumption. The tag is immutable under the requested preservation rules, so it has not been moved or overwritten.
+The immutable v1.1.1 tag remains preserved but has no GitHub Release because its workflow failed in the all-games regression script. That failure exposed a nondeterministic Flip Seven test assumption; a deterministic test-only fix is now on `main`. With user authorization, v1.1.2 is being prepared from the updated source. Its preflight and tag-triggered release are not complete yet.
 
 ## Repository, source, and tags
 
@@ -18,6 +18,7 @@ LANVERSE v1.1.1 source changes are pushed, and the annotated tag exists, but no 
 - Preflight workflow: https://github.com/Vachan-Kariappa/LANVERSE/actions/runs/46859684066 (run 6, success; no release publication)
 - Tag workflow: https://github.com/Vachan-Kariappa/LANVERSE/actions/runs/46860504333 (run 7, failure)
 - v1.1.1 GitHub Release: none (GitHub API returned 404); no assets are publicly attached.
+- New release requested: v1.1.2 (authorized); source commit, tag, workflow, and assets are pending.
 
 The existing v1.0.0 tag/release and v1.1.0 tag/release remain present and unchanged. v1.0.0 still points to `67f0d49a447e4f3c5e53f4ea979e8b41ef9a76e1`. The annotated v1.1.0 tag object remains `9493f88ff0378903ee7a56831e343b9d4d6204f9`, pointing to `fdbbadfaf5c57fdb22362d2e34d423474a850186`. Its four published assets remain unchanged.
 
@@ -47,12 +48,13 @@ The existing v1.0.0 tag/release and v1.1.0 tag/release remain present and unchan
 | `npm run build` | PASS | Local and tag-workflow production builds passed. Vite emitted the existing non-fatal >500 kB chunk warning. |
 | All-games regression | FAIL on tag run; PASS after fix locally | Tag run failed at `test-all-games.ts` because its unseeded opening draw sometimes dealt an action card, invalidating the assumption that exactly two cards were consumed. The regression test now injects a deterministic shuffle. `npm run test:games` passed five consecutive times after the fix. |
 | Full 18-script regression suite | PASS locally after test fix; FAIL on tagged workflow attempt | All 18 scripts passed locally after the deterministic test fix. The tag workflow run stopped at the first all-games script; later suites, audits, packaging, and publication were skipped. |
-| Windows CI preflight | PASS | Run 6 on the exact source commit passed lint, production build, all 18 scripts, dependency audits, Electron packaging, packaged dependency audit, and asset/checksum assembly. The workflow uploaded a non-public CI artifact `LANVERSE-1.1.1-Windows-x64` (230,550,770 bytes); release publication was correctly skipped on the preflight branch. |
+| Windows CI preflight | PASS for v1.1.1 source | Run 6 passed lint, production build, all 18 scripts, dependency audits, Electron packaging, packaged dependency audit, and asset/checksum assembly. It uploaded a non-public CI artifact `LANVERSE-1.1.1-Windows-x64` (230,550,770 bytes); release publication was correctly skipped on the preflight branch. |
 | Tag-triggered release workflow | FAIL | Run 7 validated the tag/source commit and passed lint/build, then failed the nondeterministic all-games initial-deal assertion. It did not build release files or publish a release. |
-| Local Windows package | PARTIAL | `npm run build:windows` created the Electron app and ZIP. Local `npm run finalize:release` failed in IExpress; hosted Windows CI preflight successfully finalized the installer and checksums. |
-| Packaged Electron smoke test | PASS | Local packaged Electron launched the embedded server; `/api/health` returned version 1.1.1, `/api/network-info` reported port 3133 and the host's LAN IP, and the health endpoint stopped responding after the app exited. |
+| v1.1.2 local validation | PASS | Root and release-tooling installs, version metadata checks, `npm run lint`, `npm run build`, all 18 regression scripts, and dependency audits passed. The all-games suite also passed five consecutive runs after the deterministic test fix. |
+| Local Windows package | PARTIAL | v1.1.2 `npm run build:windows` created the Electron app and ZIP. Local `npm run finalize:release` failed in IExpress; hosted Windows CI preflight successfully finalized the v1.1.1 installer and checksums. The v1.1.2 CI preflight remains pending. |
+| Packaged Electron smoke test | PASS | The v1.1.2 local packaged Electron launched the embedded server; `/api/health` returned version 1.1.2, `/api/network-info` reported port 3133 and LAN IP 192.168.1.40, and the health endpoint stopped responding after the app exited. |
 | UI verification | PASS | Home/About browser checks confirmed the unwanted controls and shortcut are gone and remaining About information is present. Built `dist` search found no unwanted UI strings/links. |
-| Public assets/checksums | NOT PUBLISHED | No GitHub Release assets exist for v1.1.1; therefore no public download or release checksum verification is claimed. |
+| Public assets/checksums | PENDING | No v1.1.2 GitHub Release assets exist yet; no public download or release checksum verification is claimed. |
 | Tauri | EXCLUDED | Tauri still does not start/connect to the LANVERSE server. No Tauri installers are included. |
 
 ## Outstanding manual checks
@@ -61,4 +63,4 @@ NOT TESTED: physical multi-device LAN host/join, a full live multiplayer match b
 
 ## Remaining action
 
-Do not move or overwrite `v1.1.1`. To publish a release with the deterministic regression fix included and all checks passing from the tagged source, authorize a new patch version/tag (for example `v1.1.2`). Until then, v1.1.1 remains blocked and has no GitHub Release assets.
+Do not move or overwrite `v1.1.1`. The authorized v1.1.2 release still requires a successful Windows preflight, an annotated tag at the exact preflighted commit, and a successful tag workflow that uploads and verifies the four public assets. Until then, neither v1.1.1 nor v1.1.2 has a GitHub Release.
