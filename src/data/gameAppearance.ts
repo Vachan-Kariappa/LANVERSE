@@ -60,6 +60,21 @@ export const GAME_APPEARANCE_OPTIONS: Record<GameId, GameAppearanceOption[]> = {
     { id: 'dungeon', name: 'Classic Dungeon', description: 'Stone and torchlit amber', accent: '#8d5d1b', border: '#51402f', glow: '#e8b15c' },
     { id: 'haunted', name: 'Haunted Ruins', description: 'Moss green and ghostly violet', accent: '#5a763d', border: '#3d4b3a', glow: '#ae91d4' },
     { id: 'neon-lab', name: 'Neon Lab', description: 'Deep indigo with cyan signals', accent: '#167889', border: '#28485f', glow: '#5ee0ec' }
+  ],
+  blockade: [
+    { id: 'neon-citadel', name: 'Neon Citadel', description: 'Electric violet walls and cyan pathways', accent: '#7c3aed', border: '#3b2867', glow: '#67e8f9' }
+  ],
+  flipSeven: [
+    { id: 'cosmic-deck', name: 'Cosmic Deck', description: 'Deep-space indigo and radiant cyan', accent: '#2563eb', border: '#29245b', glow: '#67e8f9' }
+  ],
+  werewolf: [
+    { id: 'moonlit-village', name: 'Moonlit Village', description: 'Forest green and spectral moonlight', accent: '#4d7c0f', border: '#293f32', glow: '#c4b5fd' }
+  ],
+  losersGamble: [
+    { id: 'lucky-table', name: 'Lucky Table', description: 'Felt green with warm gold highlights', accent: '#15803d', border: '#284b38', glow: '#facc15' }
+  ],
+  futureKingdom: [
+    { id: 'royal-frontier', name: 'Royal Frontier', description: 'Gilded bronze and midnight blue', accent: '#b7791f', border: '#4a3825', glow: '#f6d365' }
   ]
 };
 
