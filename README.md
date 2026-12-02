@@ -8,17 +8,13 @@ A polished retro desktop and local multiplayer gaming hub for Windows and modern
 
 ## 🌟 Key Features
 
-- **10 Complete Authoritative Multiplayer Games:**
-  1. **Chess**: Standard 8×8 battlefield with full check/checkmate/draw validation, move history, captured pieces rack, **5 Time Controls** (Blitz 3m, Rapid 10m, Rapid 15m, Rapid 25m, Classic untimed), **4 Board Themes** (Classic Wood, Ivory & Sage, Midnight, Arcade Neon), and **3 Piece Art Sets** (Classic, Retro Comic, Pixel Arcade).
-  2. **Connect 4**: 7-column × 6-row vertical grid, gravity drop mechanics, 4-in-a-row detection, and glowing winning line highlights.
-  3. **Chain Reaction**: 9×6 molecular grid for 2–5 players, atomic critical mass, explosive cascades, and player elimination.
-  4. **Bingo Party**: 5×5 cards with free center space, numbers 1–75, automatic ball caller, lines & 4-corner validation.
-  5. **Color Cards (UNO style)**: Shed cards matching color or value, action cards (Skip, Reverse, Draw 2, Wild, Wild Draw 4), color chooser, and UNO shout button.
-  6. **Guess Who? (Mystery Persona)**: 20 distinct character cards with traits, secret identity assignment, yes/no question asking & answering, card flipping, and final accusation.
-  7. **Ludo Express**: 2–4 players, 4 colored token sets, animated dice roller, safe star squares, token captures, and home stretch race.
-  8. **Dots and Boxes**: Grid of dots with tactile horizontal/vertical line drawing, territory box captures, and bonus turns.
-  9. **Nine Men's Morris**: 24 intersection points across 3 concentric squares, placing phase (9 pieces each), moving phase, flying phase, and mill captures.
-  10. **Wumpus Protocol: The Forgotten Dungeon**: Deduction-driven dungeon exploration with pits, Wumpus clues, treasure, a knowledge map, and classic/co-op/competitive modes.
+- **Complete Authoritative Multiplayer Game Library**:
+  Chess, Connect 4, Chain Reaction, Bingo Party, Color Cards, Guess Who,
+  Ludo Express, Dots and Boxes, Nine Men's Morris, Wumpus World,
+  BLOCKADE, FLIP SEVEN, Werewolf, LOSER'S GAMBLE, and FUTURE KINGDOM.
+  - Chain Reaction includes Classic, Cairo Pentagon, truncated-square Octagon,
+    and regular Hexagon graph-based boards.
+  - Hidden-information games use per-player WebSocket state projections.
 
 - **4 Cohesive Application Themes**:
   - **Light**: Warm cream background, charcoal text, muted coral, sage, and teal accents.
@@ -83,17 +79,19 @@ A polished retro desktop and local multiplayer gaming hub for Windows and modern
 
 ## 💻 Windows Desktop App Installation
 
-Download the installer and portable ZIP from the project’s GitHub Releases. The generated installer is named `LANVERSE-1.0.0-x64.exe`.
+Download the installer from GitHub Releases:
+- `LANVERSE-1.1.0-x64.exe` (self-extracting per-user installer), or
+- `LANVERSE-1.1.0-Windows-x64.zip` (portable application bundle)
 
-Run the installer and launch LANVERSE from your Start Menu or Desktop. The Node.js server runtime is **bundled directly inside the application** — end users **do not** need to install Node.js, Python, Rust, or any developer tools!
+Run the installer to extract and launch LANVERSE under your user profile, or extract the ZIP and launch `LANVERSE.exe` from its `LANVERSE` folder. The Node.js server runtime is bundled with the Electron application; end users do not need to install Node.js or developer tools. Tauri NSIS/MSI installers are excluded from this release because their packaged runtime does not start the LANVERSE server.
 
 ---
 
 ## 🛠️ Developer Setup & Local Development
 
 ### Prerequisites:
-- Node.js 18+ or 20+
-- npm or bun
+- Node.js 20+
+- npm
 
 ### Install dependencies:
 ```bash
@@ -118,11 +116,11 @@ npm run build
 
 ### Build Windows Desktop Installer:
 ```bash
-# Run on Windows with Node.js 22 LTS installed
-npm install
+# Recommended fresh Electron Windows executable/ZIP
 npm run build:windows
 
-The Electron Builder output is written to the release/ directory. The first build can take several minutes because dependencies and the Electron runtime must be downloaded.
+# Tauri v2 shell build only; not a supported production LANVERSE package
+npx --yes @tauri-apps/cli build --target x86_64-pc-windows-msvc
 ```
 
 ---

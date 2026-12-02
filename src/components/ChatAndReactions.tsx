@@ -31,21 +31,10 @@ export const ChatAndReactions: React.FC<ChatAndReactionsProps> = ({
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    submitMessage();
-  };
-
-  const submitMessage = () => {
     if (!inputText.trim()) return;
     soundService.playClick();
     onSendMessage(inputText);
     setInputText('');
-  };
-
-  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      submitMessage();
-    }
   };
 
   const handleReactionClick = (emoji: string) => {
@@ -152,7 +141,6 @@ export const ChatAndReactions: React.FC<ChatAndReactionsProps> = ({
               type="text"
               value={inputText}
               onChange={e => setInputText(e.target.value)}
-              onKeyDown={handleInputKeyDown}
               placeholder="Send message to room..."
               maxLength={200}
               className="flex-1 px-3 py-1.5 text-xs rounded-md bg-[var(--bg-secondary)] border border-[var(--border)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-primary)] font-medium"

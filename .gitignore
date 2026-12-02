@@ -6,8 +6,12 @@ build/
 dist/
 dist-server/
 dist-desktop/
+desktop-build/
+src-tauri/target/
+src-tauri/gen/
 release/
 coverage/
+public/downloads/
 
 # Environment variables and secrets
 .env

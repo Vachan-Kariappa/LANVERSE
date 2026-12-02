@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, Check, Server, Radio, ShieldCheck, ChevronRight } from 'lucide-react';
-import { AnimalAvatar, ChessTimeControl, GameId, WumpusDifficulty, WumpusMode } from '../types/game';
+import { AnimalAvatar, ChessTimeControl, GameId } from '../types/game';
 import { GAMES_CATALOG } from '../data/games';
 import { ALL_ANIMAL_AVATARS, AnimalAvatarBadge } from './brand/AnimalAvatars';
 import { GameIcon } from './brand/GameIcons';
@@ -9,17 +9,8 @@ import { soundService } from '../services/sound';
 interface HostModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onStartHost: (
-    playerName: string,
-    avatar: AnimalAvatar,
-    gameId: GameId,
-    chessTime: ChessTimeControl,
-    wumpusMode: WumpusMode,
-    wumpusDifficulty: WumpusDifficulty
-  ) => void;
+  onStartHost: (playerName: string, avatar: AnimalAvatar, gameId: GameId, chessTime: ChessTimeControl) => void;
   initialGameId?: GameId;
-  initialWumpusMode?: WumpusMode;
-  initialWumpusDifficulty?: WumpusDifficulty;
   defaultPlayerName: string;
   defaultAvatar: AnimalAvatar;
 }
@@ -29,8 +20,6 @@ export const HostModal: React.FC<HostModalProps> = ({
   onClose,
   onStartHost,
   initialGameId = 'chess',
-  initialWumpusMode = 'cooperative',
-  initialWumpusDifficulty = 'normal',
   defaultPlayerName,
   defaultAvatar
 }) => {
@@ -38,8 +27,6 @@ export const HostModal: React.FC<HostModalProps> = ({
   const [avatar, setAvatar] = useState<AnimalAvatar>(defaultAvatar);
   const [selectedGame, setSelectedGame] = useState<GameId>(initialGameId);
   const [chessTime, setChessTime] = useState<ChessTimeControl>('10min');
-  const [wumpusMode, setWumpusMode] = useState<WumpusMode>(initialWumpusMode);
-  const [wumpusDifficulty, setWumpusDifficulty] = useState<WumpusDifficulty>(initialWumpusDifficulty);
   const [networkIps, setNetworkIps] = useState<{ address: string; isPrimary: boolean; name: string }[]>([]);
   const [serverPort, setServerPort] = useState<number>(3000);
   const [copiedIp, setCopiedIp] = useState(false);
@@ -50,8 +37,6 @@ export const HostModal: React.FC<HostModalProps> = ({
       setPlayerName(defaultPlayerName);
       setAvatar(defaultAvatar);
       setSelectedGame(initialGameId);
-      setWumpusMode(initialWumpusMode);
-      setWumpusDifficulty(initialWumpusDifficulty);
 
       // Fetch real local network info from server API
       setIsLoadingNetwork(true);
@@ -73,7 +58,7 @@ export const HostModal: React.FC<HostModalProps> = ({
           setIsLoadingNetwork(false);
         });
     }
-  }, [isOpen, defaultPlayerName, defaultAvatar, initialGameId, initialWumpusMode, initialWumpusDifficulty]);
+  }, [isOpen, defaultPlayerName, defaultAvatar, initialGameId]);
 
   if (!isOpen) return null;
 
@@ -90,7 +75,7 @@ export const HostModal: React.FC<HostModalProps> = ({
     e.preventDefault();
     soundService.playClick();
     const finalName = playerName.trim() || 'Host Player';
-    onStartHost(finalName, avatar, selectedGame, chessTime, wumpusMode, wumpusDifficulty);
+    onStartHost(finalName, avatar, selectedGame, chessTime);
   };
 
   const selectedGameDetails = GAMES_CATALOG.find(g => g.id === selectedGame) || GAMES_CATALOG[0];
@@ -281,46 +266,6 @@ export const HostModal: React.FC<HostModalProps> = ({
                   </button>
                 ))}
               </div>
-            </div>
-          )}
-
-          {selectedGame === 'wumpus' && (
-            <div className="space-y-3 rounded-lg border-2 border-[var(--border)] bg-[var(--bg-secondary)] p-3.5">
-              <div>
-                <span className="mb-2 block text-xs font-mono font-bold uppercase">Expedition Mode</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {([
-                    ['cooperative', 'Co-op Expedition'],
-                    ['competitive', 'Treasure Rivalry']
-                  ] as const).map(([mode, label]) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setWumpusMode(mode)}
-                      aria-pressed={wumpusMode === mode}
-                      className={`rounded border-2 p-2 text-xs font-bold ${
-                        wumpusMode === mode
-                          ? 'border-[var(--accent-primary)] bg-[var(--surface)] shadow-[2px_2px_0px_var(--accent-primary)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--surface)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <label className="block text-xs font-mono font-bold uppercase">
-                Dungeon difficulty
-                <select
-                  value={wumpusDifficulty}
-                  onChange={event => setWumpusDifficulty(event.target.value as WumpusDifficulty)}
-                  className="mt-1 block w-full rounded-lg border-2 border-[var(--border)] bg-[var(--surface)] p-2 text-sm font-medium normal-case"
-                >
-                  <option value="beginner">Beginner · 4×4</option>
-                  <option value="normal">Normal · 5×5</option>
-                  <option value="expert">Expert · 6×6</option>
-                </select>
-              </label>
             </div>
           )}
 

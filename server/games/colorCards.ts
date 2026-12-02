@@ -230,6 +230,9 @@ export class ServerColorCardsGame {
   public getState(): ColorCardsGameState {
     return {
       hands: { ...this.hands },
+      handCounts: Object.fromEntries(
+        Object.entries(this.hands).map(([playerId, hand]) => [playerId, hand.length])
+      ),
       drawPileCount: this.drawPile.length,
       discardTopCard: this.discardPile[this.discardPile.length - 1],
       currentColor: this.currentColor,
@@ -240,6 +243,14 @@ export class ServerColorCardsGame {
       unoCalledBy: Array.from(this.unoCalledBy),
       winner: this.winner,
       lastActionMessage: this.lastActionMessage
+    };
+  }
+
+  public getStateForPlayer(playerId: string): ColorCardsGameState {
+    const state = this.getState();
+    return {
+      ...state,
+      hands: this.hands[playerId] ? { [playerId]: [...this.hands[playerId]] } : {}
     };
   }
 }

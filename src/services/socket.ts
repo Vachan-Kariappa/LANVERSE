@@ -4,19 +4,13 @@ import {
   ClientMessage,
   GameId,
   ServerMessage,
-  WumpusDifficulty,
-  WumpusMode
+  WerewolfVoteMode
 } from '../types/game';
 
 export type ConnectionState = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'ERROR';
 
 type MessageHandler = (msg: ServerMessage) => void;
 type ConnectionStateListener = (state: ConnectionState, detail?: string) => void;
-
-interface RoomSession {
-  roomCode: string;
-  playerId: string;
-}
 
 class SocketService {
   private socket: WebSocket | null = null;
@@ -30,9 +24,8 @@ class SocketService {
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
   private isManuallyClosed = false;
-  private serverClockOffsetMs = 0;
-  private roomSession: RoomSession | null = null;
-  private pendingJoin: { resolve: () => void; reject: (error: Error) => void; timeout: NodeJS.Timeout } | null = null;
+  private resumeSession: { roomCode: string; playerId: string; resumeToken: string } | null = null;
+  private gameActionSequence = 0;
 
   constructor() {}
 
@@ -42,14 +35,6 @@ class SocketService {
 
   public getConnectedTarget(): { host: string; port: number } {
     return { host: this.currentHost, port: this.currentPort };
-  }
-
-  public getServerTime(): number {
-    return Date.now() + this.serverClockOffsetMs;
-  }
-
-  public isAwaitingJoinResponse(): boolean {
-    return this.pendingJoin !== null;
   }
 
   public onMessage(handler: MessageHandler): () => void {
@@ -100,12 +85,6 @@ class SocketService {
         if (parts[1]) port = parseInt(parts[1], 10) || port;
       }
 
-      const isSameTarget = host === this.currentHost && port === this.currentPort;
-      const isReconnectAttempt = this.reconnectAttempts > 0;
-      if (this.socket?.readyState === WebSocket.OPEN && isSameTarget) {
-        resolve();
-        return;
-      }
       this.currentHost = host;
       this.currentPort = port;
 
@@ -126,104 +105,56 @@ class SocketService {
 
       try {
         if (this.socket) {
-          this.socket.onopen = null;
-          this.socket.onmessage = null;
-          this.socket.onerror = null;
-          this.socket.onclose = null;
           this.socket.close();
           this.socket = null;
         }
 
         const ws = new WebSocket(wsUrl);
         this.socket = ws;
-        let hasOpened = false;
-        let settled = false;
-        const settleFailure = (error: Error) => {
-          if (settled) return;
-          settled = true;
-          reject(error);
-        };
 
         const timeout = setTimeout(() => {
-          if (ws.readyState !== WebSocket.OPEN && this.socket === ws) {
-            this.socket = null;
+          if (ws.readyState !== WebSocket.OPEN) {
             ws.close();
-            const message = `Could not reach the LANVERSE server at ${host}:${port} (connection timed out). Check the host address, port, and that the host server is running.`;
-            this.setState('ERROR', message);
-            settleFailure(new Error(message));
-            if (isReconnectAttempt && !this.isManuallyClosed) this.handleAutoReconnect();
+            this.setState('ERROR', `Connection to ${host}:${port} timed out after 7s.`);
+            reject(new Error(`Connection to ${host}:${port} timed out`));
           }
         }, 7000);
 
         ws.onopen = () => {
           clearTimeout(timeout);
-          hasOpened = true;
           this.reconnectAttempts = 0;
           this.setState('CONNECTED');
-          if (this.roomSession) {
-            ws.send(JSON.stringify({
-              type: 'RESUME_ROOM',
-              payload: this.roomSession
-            }));
-          }
           this.startPinging();
-          this.send({ type: 'PING', payload: { timestamp: Date.now() } });
-          settled = true;
+          if (this.resumeSession) {
+            this.send({
+              type: 'RESUME_ROOM',
+              payload: this.resumeSession
+            });
+          }
           resolve();
         };
 
         ws.onmessage = (event) => {
           try {
             const data: ServerMessage = JSON.parse(event.data);
-            if (data.type === 'ROOM_CREATED' || data.type === 'ROOM_JOINED' || data.type === 'ROOM_RESUMED') {
-              this.roomSession = {
-                roomCode: data.payload.room.code,
-                playerId: data.payload.playerId
-              };
-            } else if (data.type === 'ROOM_CLOSED' && this.roomSession?.roomCode === data.payload.roomCode) {
-              this.roomSession = null;
-            } else if (data.type === 'ERROR' && data.payload.code === 'SESSION_NOT_FOUND') {
-              this.roomSession = null;
-            } else if (data.type === 'PONG') {
-              const receivedAt = Date.now();
-              const roundTripMs = Math.max(0, receivedAt - data.payload.timestamp);
-              this.serverClockOffsetMs = data.payload.serverTimestamp - (data.payload.timestamp + roundTripMs / 2);
-            }
             for (const handler of this.messageHandlers) {
               handler(data);
-            }
-            if (this.pendingJoin && data.type === 'ROOM_JOINED') {
-              this.finishPendingJoin();
-            } else if (this.pendingJoin && data.type === 'ERROR') {
-              this.finishPendingJoin(new Error(data.payload.message));
             }
           } catch (err) {
             console.error('Failed to parse socket message:', err);
           }
         };
 
-        ws.onerror = () => {
+        ws.onerror = (_event) => {
           clearTimeout(timeout);
-          if (this.socket !== ws) return;
-          const message = `Could not reach the LANVERSE server at ${host}:${port}. Check the host address, port, and that the host server is running.`;
-          this.setState('ERROR', message);
-          settleFailure(new Error(message));
+          this.setState('ERROR', `Could not reach LANVERSE server at ${host}:${port}`);
         };
 
         ws.onclose = () => {
           clearTimeout(timeout);
-          if (this.socket !== ws) return;
-          this.socket = null;
           this.stopPinging();
-          if (this.pendingJoin) {
-            this.finishPendingJoin(new Error('The connection closed before the room join was confirmed.'));
-          }
-          if (!this.isManuallyClosed && (hasOpened || this.reconnectAttempts > 0)) {
+          if (!this.isManuallyClosed) {
             this.handleAutoReconnect();
-          } else if (!this.isManuallyClosed && !hasOpened) {
-            const message = `Could not connect to the LANVERSE server at ${host}:${port}.`;
-            this.setState('ERROR', message);
-            settleFailure(new Error(message));
           } else {
             this.setState('DISCONNECTED');
           }
@@ -243,7 +174,6 @@ class SocketService {
         this.connect(this.currentHost, this.currentPort).catch(() => {});
       }, 2000);
     } else {
-      this.roomSession = null;
       this.setState('DISCONNECTED', 'Connection lost. Please reconnect.');
     }
   }
@@ -272,15 +202,6 @@ class SocketService {
     }
   }
 
-  private finishPendingJoin(error?: Error): void {
-    if (!this.pendingJoin) return;
-    const pending = this.pendingJoin;
-    this.pendingJoin = null;
-    clearTimeout(pending.timeout);
-    if (error) pending.reject(error);
-    else pending.resolve();
-  }
-
   public disconnect(): void {
     this.isManuallyClosed = true;
     this.clearTimers();
@@ -305,29 +226,64 @@ class SocketService {
     avatar: AnimalAvatar,
     selectedGame?: GameId,
     chessTimeControl?: ChessTimeControl,
-    wumpusMode?: WumpusMode,
-    wumpusDifficulty?: WumpusDifficulty
+    wumpusMode?: any,
+    wumpusDifficulty?: any,
+    hostAddress?: string,
+    hostPort?: number
   ): void {
+    this.resumeSession = null;
     this.send({
       type: 'HOST_ROOM',
-      payload: { playerName, avatar, selectedGame, chessTimeControl, wumpusMode, wumpusDifficulty }
+      payload: { playerName, avatar, selectedGame, chessTimeControl, wumpusMode, wumpusDifficulty, hostAddress, hostPort }
     });
+  }
+
+  public joinRoom(roomCode: string, playerName: string, avatar: AnimalAvatar): void {
+    this.resumeSession = null;
+    this.send({
+      type: 'JOIN_ROOM',
+      payload: { roomCode, playerName, avatar }
+    });
+  }
+
+  public setResumeSession(roomCode: string, playerId: string, resumeToken: string): void {
+    this.resumeSession = { roomCode, playerId, resumeToken };
+  }
+
+  public clearResumeSession(): void {
+    this.resumeSession = null;
   }
 
   public setReady(isReady: boolean): void {
     this.send({ type: 'SET_READY', payload: { isReady } });
   }
 
-  public selectGame(gameId: GameId, chessTimeControl?: ChessTimeControl, wumpusMode?: WumpusMode, wumpusDifficulty?: WumpusDifficulty): void {
+  public selectGame(gameId: GameId, chessTimeControl?: ChessTimeControl, wumpusMode?: any, wumpusDifficulty?: any): void {
     this.send({ type: 'SELECT_GAME', payload: { gameId, chessTimeControl, wumpusMode, wumpusDifficulty } });
   }
 
-  public setChessConfig(timeControl: ChessTimeControl): void {
-    this.send({ type: 'SET_CHESS_CONFIG', payload: { timeControl } });
+  public setChessConfig(timeControl: ChessTimeControl, colourChoice?: 'white' | 'black' | 'random'): void {
+    this.send({ type: 'SET_CHESS_CONFIG', payload: { timeControl, colourChoice } });
   }
 
-  public setWumpusConfig(mode?: WumpusMode, difficulty?: WumpusDifficulty): void {
+  public setWumpusConfig(mode?: any, difficulty?: any): void {
     this.send({ type: 'SET_WUMPUS_CONFIG', payload: { mode, difficulty } });
+  }
+
+  public setGuessWhoConfig(collection: 'everyday' | 'fantasy' | 'cartoon'): void {
+    this.send({ type: 'SET_GUESS_WHO_CONFIG', payload: { collection } });
+  }
+
+  public setChainReactionConfig(boardShape: 'classic' | 'pentagon' | 'octagon' | 'hexagon'): void {
+    this.send({ type: 'SET_CHAIN_REACTION_CONFIG', payload: { boardShape } });
+  }
+
+  public setBlockadeConfig(mode: 'duel' | 'free-for-all'): void {
+    this.send({ type: 'SET_BLOCKADE_CONFIG', payload: { mode } });
+  }
+
+  public setWerewolfConfig(discussionSeconds?: number, voteMode?: WerewolfVoteMode): void {
+    this.send({ type: 'SET_WEREWOLF_CONFIG', payload: { discussionSeconds, voteMode } });
   }
 
   public startGame(): void {
@@ -343,35 +299,37 @@ class SocketService {
   }
 
   public sendGameAction(action: string, data?: any): void {
-    this.send({ type: 'GAME_ACTION', payload: { action, data } });
+    this.gameActionSequence = (this.gameActionSequence + 1) % Number.MAX_SAFE_INTEGER;
+    const requestId = `${Date.now().toString(36)}-${this.gameActionSequence.toString(36)}`;
+    this.send({ type: 'GAME_ACTION', payload: { action, data, requestId } });
   }
 
   public sendChat(text: string): void {
     this.send({ type: 'SEND_CHAT', payload: { text } });
   }
 
+  public sendWerewolfChat(text: string): void {
+    this.send({ type: 'WEREWOLF_CHAT', payload: { text } });
+  }
+
   public sendReaction(emoji: string): void {
     this.send({ type: 'SEND_REACTION', payload: { emoji } });
   }
 
-  public leaveRoom(): void {
-    this.send({ type: 'LEAVE_ROOM' });
-    this.roomSession = null;
-    this.finishPendingJoin(new Error('Room join cancelled.'));
+  public addBot(name?: string): void {
+    this.send({ type: 'ADD_BOT', payload: { name } });
   }
 
-  public joinRoom(roomCode: string, playerName: string, avatar: AnimalAvatar): Promise<void> {
-    this.finishPendingJoin(new Error('A newer room join was started.'));
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        this.finishPendingJoin(new Error('The host did not confirm the room join. Try again.'));
-      }, 10000);
-      this.pendingJoin = { resolve, reject, timeout };
-      this.send({
-        type: 'JOIN_ROOM',
-        payload: { roomCode, playerName, avatar }
-      });
-    });
+  public removeBot(botId: string): void {
+    this.send({ type: 'REMOVE_BOT', payload: { botId } });
+  }
+
+  public kickPlayer(playerId: string): void {
+    this.send({ type: 'KICK_PLAYER', payload: { playerId } });
+  }
+
+  public leaveRoom(): void {
+    this.send({ type: 'LEAVE_ROOM' });
   }
 }
 

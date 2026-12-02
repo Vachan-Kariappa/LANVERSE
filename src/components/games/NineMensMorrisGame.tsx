@@ -117,7 +117,7 @@ export const NineMensMorrisGame: React.FC<NineMensMorrisGameProps> = ({
       </div>
 
       {/* 24-Point Concentric Square Board SVG */}
-      <div data-game-board="nine-mens-morris" className="relative w-full max-w-[460px] aspect-square rounded-2xl bg-[#EAE3D6] dark:bg-[#1E1B18] border-4 border-[var(--border)] shadow-[4px_4px_0px_var(--shadow-color)] p-4 select-none">
+      <div className="relative w-full max-w-[460px] aspect-square rounded-2xl bg-[#EAE3D6] dark:bg-[#1E1B18] border-4 border-[var(--border)] shadow-[4px_4px_0px_var(--shadow-color)] p-4 select-none">
         <svg viewBox="0 0 100 100" className="w-full h-full">
           {/* Outer Square Lines */}
           <rect x="10" y="10" width="80" height="80" fill="none" stroke="var(--border)" strokeWidth="2.5" />
@@ -136,6 +136,10 @@ export const NineMensMorrisGame: React.FC<NineMensMorrisGameProps> = ({
           {gameState.points.map(pt => {
             const [cx, cy] = POINT_COORDS[pt.id];
             const isSelected = selectedPointId === pt.id;
+            const isMillPoint = gameState.lastMillFormed && (
+              [[0,1,2],[8,9,10],[16,17,18],[1,9,17],[3,11,19],[5,13,21],[7,15,23]]
+                .some(mill => mill.includes(pt.id) && mill.every(id => gameState.points[id].ownerId === pt.ownerId))
+            );
             const pieceColor = getPlayerPieceColor(pt.ownerId);
             const isMyPiece = pt.ownerId === myPlayerId;
             const isOpponentPiece = pt.ownerId && pt.ownerId !== myPlayerId;
@@ -159,8 +163,6 @@ export const NineMensMorrisGame: React.FC<NineMensMorrisGameProps> = ({
                 {/* Placed piece */}
                 {pt.ownerId !== null && (
                   <circle
-                    data-morris-piece
-                    data-morris-owner={players.findIndex(player => player.id === pt.ownerId) === 0 ? 'first' : 'second'}
                     cx={cx}
                     cy={cy}
                     r="5.5"
@@ -169,7 +171,7 @@ export const NineMensMorrisGame: React.FC<NineMensMorrisGameProps> = ({
                     strokeWidth="1.5"
                     className={`${isSelected ? 'stroke-yellow-400 stroke-2 animate-bounce' : ''} ${
                       gameState.mustRemoveOpponentPiece && isOpponentPiece ? 'stroke-rose-500 stroke-2 animate-pulse' : ''
-                    }`}
+                    } ${isMillPoint ? 'stroke-amber-300 stroke-[3] animate-pulse' : ''}`}
                   />
                 )}
               </g>

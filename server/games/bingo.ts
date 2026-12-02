@@ -180,4 +180,13 @@ export class ServerBingoGame {
       winningLines: { ...this.winningLines }
     };
   }
+
+  public getStateForPlayer(playerId: string): BingoGameState {
+    const state = this.getState();
+    return {
+      ...state,
+      cards: this.cards[playerId] ? { [playerId]: this.cards[playerId].map(row => [...row]) } : {},
+      marked: this.marked[playerId] ? { [playerId]: this.marked[playerId].map(row => [...row]) } : {}
+    };
+  }
 }

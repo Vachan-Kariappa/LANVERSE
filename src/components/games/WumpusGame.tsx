@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import {
   Player,
-  WumpusAction,
   WumpusDirection,
   WumpusGameState,
   WumpusKnowledgeAnnotation
@@ -28,8 +27,7 @@ interface WumpusGameProps {
   gameState: WumpusGameState;
   myPlayerId: string;
   players: Player[];
-  onAction: (action: WumpusAction, data?: unknown) => void;
-  modeLabel?: string;
+  onAction: (action: string, data?: any) => void;
 }
 
 const DIR_LABELS: Record<WumpusDirection, string> = {
@@ -50,8 +48,7 @@ export const WumpusGame: React.FC<WumpusGameProps> = ({
   gameState,
   myPlayerId,
   players,
-  onAction,
-  modeLabel
+  onAction
 }) => {
   const [selectedCellForMark, setSelectedCellForMark] = useState<{ x: number; y: number } | null>(null);
 
@@ -59,7 +56,7 @@ export const WumpusGame: React.FC<WumpusGameProps> = ({
   const isMyTurn = gameState.currentTurnPlayerId === myPlayerId && me?.alive && !me?.escaped && !gameState.isGameOver;
   const currentTurnPlayer = players.find(p => p.id === gameState.currentTurnPlayerId);
 
-  const handleAction = (action: WumpusAction, data?: unknown) => {
+  const handleAction = (action: string, data?: any) => {
     soundService.playClick();
     onAction(action, data);
   };
@@ -97,7 +94,7 @@ export const WumpusGame: React.FC<WumpusGameProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-400 font-bold border border-purple-500/40">
-                {modeLabel || `${gameState.mode.toUpperCase()} MODE`}
+                {gameState.mode.toUpperCase()} MODE
               </span>
               <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[var(--bg-secondary)] border border-[var(--border)] text-[var(--text-secondary)] font-bold">
                 {gameState.difficulty} ({gridSize}×{gridSize})
@@ -157,7 +154,6 @@ export const WumpusGame: React.FC<WumpusGameProps> = ({
 
           {/* Grid Container */}
           <div
-            data-game-board="wumpus-dungeon"
             className="grid gap-2 p-3 rounded-2xl bg-[#0d0914] border-4 border-[var(--border)] shadow-[4px_4px_0px_var(--shadow-color)]"
             style={{
               gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`
@@ -175,9 +171,6 @@ export const WumpusGame: React.FC<WumpusGameProps> = ({
                 <button
                   key={key}
                   type="button"
-                  data-dungeon-tile
-                  data-visited={Boolean(isVisited)}
-                  data-dungeon-exit={isExit}
                   onClick={() => setSelectedCellForMark({ x, y })}
                   className={`w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-xl relative flex flex-col items-center justify-center p-1 border-2 transition-all cursor-pointer ${
                     isSelected
@@ -205,9 +198,9 @@ export const WumpusGame: React.FC<WumpusGameProps> = ({
                     <div className="flex flex-col items-center justify-center gap-0.5">
                       {/* Percepts icons */}
                       <div className="flex items-center gap-1">
-                        {room.breeze && <span data-dungeon-creature="pit" title="Breeze (Pit nearby!)"><Wind className="w-3.5 h-3.5 text-cyan-400 animate-pulse" /></span>}
-                        {room.stench && <span data-dungeon-creature="wumpus" title="Stench (Wumpus nearby!)"><Skull className="w-3.5 h-3.5 text-rose-500 animate-pulse" /></span>}
-                        {room.glitter && <span data-dungeon-treasure title="Glitter (Gold is here!)"><Sparkles className="w-3.5 h-3.5 text-yellow-400 animate-bounce" /></span>}
+                        {room.breeze && <span title="Breeze (Pit nearby!)"><Wind className="w-3.5 h-3.5 text-cyan-400 animate-pulse" /></span>}
+                        {room.stench && <span title="Stench (Wumpus nearby!)"><Skull className="w-3.5 h-3.5 text-rose-500 animate-pulse" /></span>}
+                        {room.glitter && <span title="Glitter (Gold is here!)"><Sparkles className="w-3.5 h-3.5 text-yellow-400 animate-bounce" /></span>}
                       </div>
 
                       {/* Players on this cell */}
@@ -216,7 +209,6 @@ export const WumpusGame: React.FC<WumpusGameProps> = ({
                           {playersHere.map(p => (
                             <div
                               key={p.playerId}
-                              data-dungeon-player
                               style={{ transform: `rotate(${DIR_ROTATION[p.direction]}deg)` }}
                               className="transition-transform"
                               title={`${p.name} facing ${p.direction}`}

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Copy, Check, Play, UserCheck, LogOut, Settings2, Users } from 'lucide-react';
-import { ChessTimeControl, GameId, RoomState } from '../types/game';
+import { Copy, Check, Play, UserCheck, LogOut, Settings2, Users, QrCode, Bot, Trash2, Terminal } from 'lucide-react';
+import { BlockadeMode, ChainReactionBoardShape, ChessColourChoice, ChessTimeControl, GameId, GuessWhoCollection, RoomState, WerewolfVoteMode } from '../types/game';
 import { GAMES_CATALOG } from '../data/games';
 import { AnimalAvatarBadge } from './brand/AnimalAvatars';
 import { GameIcon } from './brand/GameIcons';
 import { ChatAndReactions } from './ChatAndReactions';
+import { QRCodeModal } from './QRCodeModal';
 import { soundService } from '../services/sound';
 
 interface LobbyViewProps {
@@ -16,6 +17,14 @@ interface LobbyViewProps {
   onLeaveRoom: () => void;
   onSendMessage: (text: string) => void;
   onSendReaction: (emoji: string) => void;
+  onAddBot?: () => void;
+  onRemoveBot?: (botId: string) => void;
+  onKickPlayer?: (playerId: string) => void;
+  onSelectGuessWhoCollection?: (collection: GuessWhoCollection) => void;
+  onSelectChessColour?: (choice: ChessColourChoice) => void;
+  onSelectChainReactionBoard?: (shape: ChainReactionBoardShape) => void;
+  onSelectBlockadeMode?: (mode: BlockadeMode) => void;
+  onSelectWerewolfConfig?: (discussionSeconds: number, voteMode: WerewolfVoteMode) => void;
   reactions: any[];
 }
 
@@ -28,26 +37,40 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onLeaveRoom,
   onSendMessage,
   onSendReaction,
+  onAddBot,
+  onRemoveBot,
+  onKickPlayer,
+  onSelectGuessWhoCollection,
+  onSelectChessColour,
+  onSelectChainReactionBoard,
+  onSelectBlockadeMode,
+  onSelectWerewolfConfig,
   reactions
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedAddress, setCopiedAddress] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [isChangingGame, setIsChangingGame] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+
+  const [copiedAddress, setCopiedAddress] = useState(false);
+  const [showNetworkHelp, setShowNetworkHelp] = useState(false);
 
   const me = room.players.find(p => p.id === myPlayerId);
   const isHost = me?.isHost || false;
   const currentGame = GAMES_CATALOG.find(g => g.id === room.selectedGame) || GAMES_CATALOG[0];
-  const connectedPlayerCount = room.players.filter(player => player.isConnected).length;
-  const hostAddressValue = room.hostAddress && room.hostAddress !== 'localhost' && room.hostAddress !== '0.0.0.0'
-    ? room.hostAddress
-    : 'Address unavailable';
-  const hostEndpoint = hostAddressValue === 'Address unavailable' ? 'Address unavailable' : `${hostAddressValue}:${room.hostPort}`;
+  const blockadeMode = room.config.blockadeMode || 'duel';
+  const werewolfDiscussionSeconds = room.config.werewolfDiscussionSeconds || 60;
+  const werewolfVoteMode = room.config.werewolfVoteMode || 'public';
+  const playerLimit = room.selectedGame === 'blockade' ? (blockadeMode === 'duel' ? 2 : 4) : currentGame.maxPlayers;
+  const requiredPlayers = room.selectedGame === 'blockade' ? playerLimit : currentGame.minPlayers;
+  const supportsAiBots = room.selectedGame !== 'losersGamble' && room.selectedGame !== 'futureKingdom';
 
   const canStart =
     isHost &&
-    connectedPlayerCount >= currentGame.minPlayers &&
-    connectedPlayerCount <= currentGame.maxPlayers;
+    room.players.length >= requiredPlayers &&
+    room.players.length <= playerLimit &&
+    room.players.every(player => player.isConnected && player.isReady);
+  const unreadyPlayers = room.players.filter(player => player.isConnected && !player.isReady);
 
   const handleCopyCode = () => {
     soundService.playClick();
@@ -57,20 +80,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   };
 
   const handleCopyAddress = () => {
-    if (hostAddressValue === 'Address unavailable') {
-      setCopiedAddress(false);
-      return;
-    }
-
     soundService.playClick();
-    navigator.clipboard.writeText(hostEndpoint);
+    navigator.clipboard.writeText(`${room.hostAddress}:${room.hostPort}`);
     setCopiedAddress(true);
     setTimeout(() => setCopiedAddress(false), 2000);
   };
 
   const handleCopyInvite = () => {
     soundService.playClick();
-    const text = `🎮 Join my LANVERSE game!\nHost Address: ${hostEndpoint}\nRoom Code: ${room.code}\nGame: ${currentGame.name}`;
+    const text = `🎮 Join my LANVERSE game!\nHost: ${room.hostAddress}\nPort: ${room.hostPort}\nRoom Code: ${room.code}\nGame: ${currentGame.name}\nTest Connection: Test-NetConnection ${room.hostAddress} -Port ${room.hostPort}`;
     navigator.clipboard.writeText(text);
     setCopiedInvite(true);
     setTimeout(() => setCopiedInvite(false), 2000);
@@ -105,32 +123,53 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
           <div className="h-10 w-px bg-[var(--border-subtle)] hidden sm:block" />
 
-          {/* Host IP & Port */}
-          <div className="hidden sm:block">
+          {/* Host IP & Port with dedicated Copy Address */}
+          <div>
             <span className="text-[10px] font-mono uppercase text-[var(--text-secondary)] block">
               Host Address & Port
             </span>
-            <span className="font-mono text-sm font-bold bg-[var(--bg-secondary)] px-2.5 py-1.5 rounded border border-[var(--border)] inline-block mt-0.5">
-              {hostEndpoint}
-            </span>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="font-mono text-sm font-bold bg-[var(--bg-secondary)] px-2.5 py-1.5 rounded border border-[var(--border)] inline-block">
+                {room.hostAddress}:{room.hostPort}
+              </span>
+              <button
+                onClick={handleCopyAddress}
+                className="retro-btn text-xs px-2.5 py-1.5 rounded flex items-center gap-1 font-mono"
+                title="Copy host IP and port to clipboard"
+              >
+                {copiedAddress ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">{copiedAddress ? 'Address Copied!' : 'Copy Address'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Network status badges */}
+          <div className="hidden lg:flex items-center gap-2">
+            <div className="flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>LAN Server Running</span>
+            </div>
           </div>
 
           <button
-            onClick={handleCopyAddress}
-            className="retro-btn text-xs px-3 py-2 rounded flex items-center gap-1.5"
-            title="Copy host address and port"
+            onClick={handleCopyInvite}
+            className="retro-btn text-xs px-3 py-2 rounded flex items-center gap-1.5 bg-[var(--badge-bg)] text-[var(--text-primary)] font-mono"
+            title="Copy complete invite details including PowerShell test"
           >
-            {copiedAddress ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-            <span>{copiedAddress ? 'Address copied' : 'Copy Address'}</span>
+            {copiedInvite ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+            <span>{copiedInvite ? 'Invite Copied!' : 'Copy Full Invite'}</span>
           </button>
 
           <button
-            onClick={handleCopyInvite}
-            className="retro-btn text-xs px-3 py-2 rounded flex items-center gap-1.5 bg-[var(--badge-bg)] text-[var(--text-primary)]"
-            title="Copy complete invite details"
+            onClick={() => {
+              soundService.playClick();
+              setIsQrModalOpen(true);
+            }}
+            className="retro-btn text-xs px-3 py-2 rounded flex items-center gap-1.5 bg-[var(--surface-card)] text-[var(--accent-primary)] font-bold border-2 border-[var(--accent-primary)] shadow-sm font-mono"
+            title="Show QR Code for mobile phones to scan and join instantly"
           >
-            {copiedInvite ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-            <span>{copiedInvite ? 'Invite copied' : 'Copy Full Invite'}</span>
+            <QrCode className="w-4 h-4" />
+            <span>Scan QR</span>
           </button>
         </div>
 
@@ -164,6 +203,23 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </button>
           )}
 
+          {isHost && me && (
+            <button
+              onClick={() => {
+                soundService.playClick();
+                onToggleReady(!me.isReady);
+              }}
+              className={`text-xs px-4 py-2.5 rounded-lg border-2 border-[var(--border)] font-bold transition-all flex items-center gap-1.5 ${
+                me.isReady
+                  ? 'bg-emerald-500 text-white shadow-[2px_2px_0px_var(--shadow-color)]'
+                  : 'retro-btn'
+              }`}
+            >
+              <UserCheck className="w-4 h-4" />
+              <span>{me.isReady ? 'Host Ready!' : 'Host: Click Ready'}</span>
+            </button>
+          )}
+
           {isHost && (
             <button
               onClick={() => {
@@ -173,23 +229,48 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               disabled={!canStart}
               className="retro-btn-primary text-xs px-6 py-2.5 rounded-lg flex items-center gap-2 disabled:opacity-40"
               title={
-                connectedPlayerCount < currentGame.minPlayers
-                  ? `Requires at least ${currentGame.minPlayers} players`
-                  : connectedPlayerCount > currentGame.maxPlayers
-                    ? `Remove ${connectedPlayerCount - currentGame.maxPlayers} player(s) to start`
-                  : 'Start Match'
+                room.players.length < requiredPlayers
+                  ? `Requires exactly ${requiredPlayers} players for this mode`
+                  : room.players.length > playerLimit
+                    ? `Remove players until the room has ${playerLimit} or fewer`
+                  : unreadyPlayers.length > 0
+                    ? `Waiting for ${unreadyPlayers.map(player => player.name).join(', ')}`
+                    : 'Start Match'
               }
             >
               <Play className="w-4 h-4 fill-current" />
               <span>
-                {connectedPlayerCount < currentGame.minPlayers
-                  ? `Need ${currentGame.minPlayers - connectedPlayerCount} More Player(s)`
-                  : connectedPlayerCount > currentGame.maxPlayers
-                    ? `Remove ${connectedPlayerCount - currentGame.maxPlayers} Player(s)`
-                  : 'Start Game!'}
+                {room.players.length < requiredPlayers
+                  ? `Need ${requiredPlayers - room.players.length} More Player(s)`
+                  : room.players.length > playerLimit
+                    ? `Too many players for ${blockadeMode === 'duel' ? 'Duel' : 'mode'}`
+                  : unreadyPlayers.length > 0
+                    ? `Waiting: ${unreadyPlayers.length} Not Ready`
+                    : 'Start Game!'}
               </span>
             </button>
           )}
+        </div>
+      </div>
+
+      {/* LAN Connectivity & Diagnostics Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-mono p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] gap-2 shadow-sm">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold">
+            <Terminal className="w-4 h-4 shrink-0" />
+            <span>LAN Endpoint:</span>
+          </div>
+          <span className="font-bold text-[var(--text-primary)] bg-[var(--bg-secondary)] px-2 py-0.5 rounded border border-[var(--border)]">
+            {room.hostAddress}:{room.hostPort}
+          </span>
+          <span className="text-[var(--text-secondary)] hidden md:inline">|</span>
+          <span className="text-[11px] text-[var(--text-secondary)]">Joining PC test:</span>
+          <code className="text-[11px] text-[var(--text-primary)] font-bold bg-[var(--bg-secondary)] px-2 py-0.5 rounded border border-[var(--border)] select-all">
+            Test-NetConnection {room.hostAddress} -Port {room.hostPort}
+          </code>
+        </div>
+        <div className="text-[10px] text-amber-600 dark:text-amber-400 shrink-0 font-medium">
+          ⚠️ If connection fails, check Windows Firewall or Wi-Fi AP Isolation
         </div>
       </div>
 
@@ -201,16 +282,31 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           
           {/* Player Roster */}
           <div className="retro-box rounded-xl p-5 bg-[var(--surface)]">
-            <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-[var(--border)]">
+            <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-[var(--border)] gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-[var(--accent-primary)]" />
                 <h3 className="font-bold text-sm font-mono uppercase tracking-wider">
-                  Player Roster ({connectedPlayerCount} connected / {currentGame.maxPlayers})
+                Player Roster ({room.players.length} / {playerLimit})
                 </h3>
               </div>
-              <span className="text-[11px] font-mono text-[var(--text-secondary)]">
-                Min: {currentGame.minPlayers} | Max: {currentGame.maxPlayers}
-              </span>
+              <div className="flex items-center gap-2.5">
+                {isHost && supportsAiBots && room.players.length < playerLimit && (
+                  <button
+                    onClick={() => {
+                      soundService.playClick();
+                      onAddBot?.();
+                    }}
+                    className="retro-btn text-xs px-2.5 py-1 rounded-md flex items-center gap-1 font-mono font-bold text-[var(--accent-primary)] hover:bg-[var(--bg-secondary)]"
+                    title="Add an AI Bot to practice or fill player slots"
+                  >
+                    <Bot className="w-3.5 h-3.5" />
+                    <span>+ Add AI Bot</span>
+                  </button>
+                )}
+                <span className="text-[11px] font-mono text-[var(--text-secondary)]">
+                  Min: {requiredPlayers} | Max: {playerLimit}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -226,8 +322,14 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   <div className="flex items-center gap-3 min-w-0">
                     <AnimalAvatarBadge avatar={player.avatar} size={42} />
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-bold text-sm truncate">{player.name}</span>
+                        {player.isBot && (
+                          <span className="text-[10px] font-mono bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 px-1.5 py-0.2 rounded font-bold flex items-center gap-0.5">
+                            <Bot className="w-3 h-3" />
+                            BOT
+                          </span>
+                        )}
                         {player.id === myPlayerId && (
                           <span className="text-[10px] font-mono bg-[var(--accent-primary)] text-white px-1.5 py-0.2 rounded font-semibold">
                             You
@@ -235,12 +337,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                         )}
                       </div>
                       <div className="text-[11px] font-mono text-[var(--text-secondary)] flex items-center gap-2">
-                        {!player.isConnected ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300">
-                            RECONNECTING
-                          </span>
-                        ) : player.isHost ? (
+                        {player.isHost ? (
                           <span className="text-amber-600 dark:text-amber-400 font-bold">👑 Host</span>
+                        ) : player.isBot ? (
+                          <span className="text-indigo-600 dark:text-indigo-400 font-semibold">🤖 AI Auto</span>
                         ) : (
                           <span>Guest</span>
                         )}
@@ -249,10 +349,14 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     </div>
                   </div>
 
-                  <div>
+                  <div className="flex items-center gap-1.5">
                     {player.isHost ? (
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300">
                         HOST
+                      </span>
+                    ) : player.isBot ? (
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300">
+                        READY
                       </span>
                     ) : player.isReady ? (
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
@@ -262,6 +366,34 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-300">
                         WAITING
                       </span>
+                    )}
+
+                    {isHost && player.isBot && (
+                      <button
+                        onClick={() => {
+                          soundService.playClick();
+                          onRemoveBot?.(player.id);
+                        }}
+                        className="p-1 rounded hover:bg-rose-500/10 text-rose-500 transition-colors"
+                        title="Remove Bot"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {isHost && !player.isHost && !player.isBot && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundService.playClick();
+                          if (window.confirm(`Remove ${player.name} from this room?`)) {
+                            onKickPlayer?.(player.id);
+                          }
+                        }}
+                        className="px-2 py-1 rounded text-[10px] font-mono font-bold border border-rose-500/50 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
+                        title={`Kick ${player.name}`}
+                      >
+                        Kick
+                      </button>
                     )}
                   </div>
                 </div>
@@ -286,6 +418,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   <p className="text-xs text-[var(--text-secondary)] font-mono">
                     {currentGame.subtitle}
                   </p>
+                  {room.selectedGame === 'losersGamble' && (
+                    <p className="text-[10px] text-amber-500 font-mono mt-1">
+                      1–4 human players. The server-controlled House is a virtual seat.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -335,6 +472,174 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               </div>
             )}
 
+            {room.selectedGame === 'guessWho' && (
+              <div className="p-3 rounded-lg bg-[var(--bg-secondary)] border-2 border-[var(--border)] space-y-2">
+                <span className="text-xs font-bold font-mono uppercase text-[var(--text-primary)]">
+                  Character Collection
+                </span>
+                {isHost ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    {([
+                      ['everyday', 'Everyday People'],
+                      ['fantasy', 'Fantasy Heroes'],
+                      ['cartoon', 'Cartoon Stars']
+                    ] as [GuessWhoCollection, string][]).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => onSelectGuessWhoCollection?.(id)}
+                        className={`p-2 rounded-lg border-2 text-xs font-mono font-bold ${
+                          (room.config.guessWhoCollection || 'everyday') === id
+                            ? 'bg-[var(--accent-primary)] text-white border-[var(--border)]'
+                            : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-subtle)]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-xs font-mono text-[var(--text-secondary)]">
+                    Active collection: {(room.config.guessWhoCollection || 'everyday') === 'everyday'
+                      ? 'Everyday People'
+                      : (room.config.guessWhoCollection || 'everyday') === 'fantasy'
+                        ? 'Fantasy Heroes'
+                        : 'Cartoon Stars'}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {room.selectedGame === 'chainReaction' && (
+                  <div className="p-3 rounded-lg bg-[var(--bg-secondary)] border-2 border-[var(--border)] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold font-mono uppercase text-[var(--text-primary)]">
+                        Board Shape
+                      </span>
+                      <span className="text-[11px] font-mono text-[var(--accent-primary)] font-bold">
+                        Active: {(room.config.chainReactionBoardShape || 'classic').replace(/^./, value => value.toUpperCase())}
+                      </span>
+                    </div>
+                    {isHost ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {([
+                          ['classic', 'Classic Square'],
+                          ['pentagon', 'Pentagon'],
+                          ['octagon', 'Octagon'],
+                          ['hexagon', 'Hexagon']
+                        ] as [ChainReactionBoardShape, string][]).map(([shape, label]) => (
+                          <button
+                            key={shape}
+                            type="button"
+                            onClick={() => onSelectChainReactionBoard?.(shape)}
+                            className={`p-2 rounded-lg border-2 text-xs font-mono font-bold ${
+                              (room.config.chainReactionBoardShape || 'classic') === shape
+                                ? 'bg-[var(--accent-primary)] text-white border-[var(--border)]'
+                                : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-subtle)]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-xs font-mono text-[var(--text-secondary)]">
+                        Selected by host: {(room.config.chainReactionBoardShape || 'classic').replace(/^./, value => value.toUpperCase())}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+            {room.selectedGame === 'blockade' && (
+              <div className="space-y-2 rounded-lg border-2 border-[var(--border)] bg-[var(--bg-secondary)] p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold font-mono uppercase text-[var(--text-primary)]">Match Mode</span>
+                  <span className="text-[11px] font-mono font-bold text-[var(--accent-primary)]">
+                    {blockadeMode === 'duel' ? '2-player Duel' : '4-player Free-for-All'}
+                  </span>
+                </div>
+                {isHost ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {([
+                      ['duel', '2-player Duel', '10 walls each'],
+                      ['free-for-all', '4-player Free-for-All', '5 walls each']
+                    ] as [BlockadeMode, string, string][]).map(([mode, label, detail]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => onSelectBlockadeMode?.(mode)}
+                        className={`rounded-lg border-2 p-2 text-left ${
+                          blockadeMode === mode
+                            ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                            : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span className="block text-xs font-bold">{label}</span>
+                        <span className="block text-[10px] font-mono opacity-75">{detail}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-xs font-mono text-[var(--text-secondary)]">
+                    Host selected {blockadeMode === 'duel' ? 'a 2-player Duel' : 'a 4-player Free-for-All'}.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {room.selectedGame === 'werewolf' && (
+              <div className="space-y-3 rounded-lg border-2 border-[var(--border)] bg-[var(--bg-secondary)] p-3">
+                <div>
+                  <span className="text-xs font-bold font-mono uppercase text-[var(--text-primary)]">Day Discussion</span>
+                  {isHost ? (
+                    <select
+                      aria-label="Werewolf discussion duration"
+                      value={werewolfDiscussionSeconds}
+                      onChange={event => onSelectWerewolfConfig?.(Number(event.target.value), werewolfVoteMode)}
+                      className="ml-3 rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
+                    >
+                      {[60, 75, 90].map(seconds => (
+                        <option key={seconds} value={seconds}>{seconds} seconds</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="ml-3 text-xs font-mono text-[var(--text-secondary)]">{werewolfDiscussionSeconds} seconds</span>
+                  )}
+                </div>
+                <div>
+                  <span className="text-xs font-bold font-mono uppercase text-[var(--text-primary)]">Day Vote Visibility</span>
+                  {isHost ? (
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {([
+                        ['public', 'Public votes'],
+                        ['anonymous', 'Anonymous votes']
+                      ] as [WerewolfVoteMode, string][]).map(([mode, label]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => onSelectWerewolfConfig?.(werewolfDiscussionSeconds, mode)}
+                          className={`rounded-lg border-2 p-2 text-xs font-bold ${
+                            werewolfVoteMode === mode
+                              ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                              : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="ml-3 text-xs font-mono text-[var(--text-secondary)]">
+                      {werewolfVoteMode === 'public' ? 'Public votes' : 'Anonymous votes'}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] font-mono text-[var(--text-secondary)]">
+                  Roles are assigned privately when a 5–8 player match starts.
+                </p>
+              </div>
+            )}
+
             {/* Special Chess Time Controls (if Chess is selected) */}
             {room.selectedGame === 'chess' && (
               <div className="p-3 rounded-lg bg-[var(--bg-secondary)] border-2 border-[var(--border)] space-y-2">
@@ -345,6 +650,38 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   <span className="text-[11px] font-mono text-[var(--accent-primary)] font-bold">
                     Active: {room.config.chessTimeControl || '10min'}
                   </span>
+                </div>
+
+                <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                  <span className="text-xs font-bold font-mono uppercase text-[var(--text-primary)]">
+                    Host Colour
+                  </span>
+                  {isHost ? (
+                    <div className="grid grid-cols-3 gap-2">
+                      {([
+                        ['white', 'White'],
+                        ['black', 'Black'],
+                        ['random', 'Random']
+                      ] as [ChessColourChoice, string][]).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onSelectChessColour?.(id)}
+                          className={`p-2 rounded-lg border-2 text-xs font-mono font-bold ${
+                            (room.config.chessColourChoice || 'white') === id
+                              ? 'bg-[var(--accent-primary)] text-white border-[var(--border)]'
+                              : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-subtle)]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-xs font-mono text-[var(--text-secondary)]">
+                      Host selection: {(room.config.chessColourChoice || 'white').toUpperCase()}
+                    </div>
+                  )}
                 </div>
 
                 {isHost ? (
@@ -408,6 +745,15 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         </div>
 
       </div>
+
+      {/* QR Code Modal for Mobile Devices */}
+      <QRCodeModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+        roomCode={room.code}
+        hostAddress={room.hostAddress}
+        hostPort={room.hostPort}
+      />
 
     </div>
   );

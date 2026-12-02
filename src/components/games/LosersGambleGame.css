@@ -1,0 +1,1016 @@
+.losers-gamble-screen {
+  --lg-accent: #22d3ee;
+  --lg-accent-two: #ec4899;
+  --lg-gold: #fbbf24;
+  --lg-panel: rgba(15, 17, 40, 0.88);
+  --lg-border: rgba(168, 85, 247, 0.46);
+  min-height: 100dvh;
+  padding: clamp(14px, 2.5vw, 30px);
+  color: #f5f3ff;
+  background:
+    radial-gradient(ellipse at 48% -15%, rgba(114, 55, 181, 0.32), transparent 48%),
+    radial-gradient(ellipse at 95% 47%, rgba(34, 211, 238, 0.08), transparent 35%),
+    #090a18;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+.losers-gamble-felt-cosmic-lounge {
+  --lg-accent: #67e8f9;
+  --lg-accent-two: #c084fc;
+  --lg-panel: rgba(13, 30, 52, 0.9);
+  --lg-border: rgba(34, 211, 238, 0.42);
+}
+
+.losers-gamble-felt-pixel-casino {
+  --lg-accent: #fbbf24;
+  --lg-accent-two: #f472b6;
+  --lg-panel: rgba(37, 20, 42, 0.9);
+  --lg-border: rgba(251, 191, 36, 0.42);
+}
+
+.losers-gamble-header,
+.losers-gamble-layout {
+  width: min(1440px, 100%);
+  margin: 0 auto;
+}
+
+.losers-gamble-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.losers-gamble-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.losers-gamble-brand-mark {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  color: var(--lg-gold);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.14), rgba(168, 85, 247, 0.12));
+  box-shadow: 0 0 28px rgba(251, 191, 36, 0.12), inset 0 0 18px rgba(168, 85, 247, 0.12);
+}
+
+.losers-gamble-kicker {
+  margin: 0 0 5px;
+  color: var(--lg-accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.losers-gamble-brand h1 {
+  margin: 0;
+  color: #fff7ed;
+  font-family: var(--font-arcade, ui-monospace, monospace);
+  font-size: clamp(17px, 2.2vw, 26px);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 17px rgba(236, 72, 153, 0.45);
+}
+
+.losers-gamble-round-badge {
+  display: grid;
+  min-width: 76px;
+  padding: 8px 13px;
+  text-align: center;
+  border: 1px solid var(--lg-border);
+  border-radius: 12px;
+  background: rgba(17, 17, 39, 0.88);
+}
+
+.losers-gamble-round-badge span {
+  color: #a5a4bd;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+}
+
+.losers-gamble-round-badge strong {
+  color: var(--lg-gold);
+  font-size: 20px;
+}
+
+.losers-gamble-round-badge i {
+  color: #8d8ba6;
+  font-size: 11px;
+  font-style: normal;
+}
+
+.losers-gamble-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 335px);
+  align-items: start;
+  gap: 18px;
+}
+
+.losers-gamble-table,
+.losers-gamble-scoreboard,
+.losers-gamble-settings {
+  border: 1px solid var(--lg-border);
+  border-radius: 18px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent 42%),
+    var(--lg-panel);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22), inset 0 1px rgba(255, 255, 255, 0.035);
+}
+
+.losers-gamble-table {
+  min-width: 0;
+  padding: clamp(14px, 2.2vw, 25px);
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(95, 46, 148, 0.15), transparent 60%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent 42%);
+}
+
+.losers-gamble-table-top,
+.losers-gamble-phase,
+.losers-gamble-section-heading,
+.losers-gamble-lock-row,
+.losers-gamble-sidebar-title,
+.losers-gamble-player-top,
+.losers-gamble-player-ident {
+  display: flex;
+  align-items: center;
+}
+
+.losers-gamble-table-top {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.losers-gamble-phase {
+  gap: 11px;
+}
+
+.losers-gamble-phase-light {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--lg-accent);
+  box-shadow: 0 0 13px var(--lg-accent);
+  animation: losers-gamble-pulse 1.8s ease-in-out infinite;
+}
+
+.losers-gamble-phase p {
+  margin: 0 0 3px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.11em;
+}
+
+.losers-gamble-phase small {
+  color: #aaa9c1;
+  font-size: 10px;
+}
+
+.losers-gamble-clock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  color: var(--lg-accent);
+  border: 1px solid var(--lg-border);
+  border-radius: 9px;
+  background: rgba(4, 8, 24, 0.48);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.losers-gamble-clock.is-urgent {
+  color: #fb7185;
+  border-color: rgba(251, 113, 133, 0.55);
+  animation: losers-gamble-pulse 0.7s ease-in-out infinite;
+}
+
+.losers-gamble-hidden-row,
+.losers-gamble-guess-panel,
+.losers-gamble-results {
+  padding: 15px;
+  border: 1px solid rgba(148, 135, 191, 0.19);
+  border-radius: 14px;
+  background: rgba(5, 7, 22, 0.45);
+}
+
+.losers-gamble-guess-panel,
+.losers-gamble-results {
+  margin-top: 15px;
+}
+
+.losers-gamble-section-heading {
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 13px;
+  color: #d7d4e8;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.losers-gamble-section-heading > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  color: #9693b0;
+  text-align: right;
+}
+
+.losers-gamble-hidden-cards,
+.losers-gamble-guess-slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: start;
+  justify-items: center;
+  gap: clamp(6px, 1.3vw, 14px);
+}
+
+.losers-gamble-card {
+  position: relative;
+  width: 100%;
+  max-width: 91px;
+  aspect-ratio: 160 / 220;
+  overflow: hidden;
+  border-radius: 11px;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.35));
+  transform-style: preserve-3d;
+}
+
+.losers-gamble-card-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.losers-gamble-card.is-face-up {
+  animation: losers-gamble-card-flip 620ms cubic-bezier(0.18, 0.72, 0.25, 1) both;
+}
+
+.losers-gamble-card.holographic-shimmer::after,
+.losers-gamble-card.neon-flare::after {
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px;
+  content: "";
+  pointer-events: none;
+}
+
+.losers-gamble-card.holographic-shimmer::after {
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.19) 40%, rgba(34, 211, 238, 0.1) 48%, transparent 68%);
+  transform: translateX(-120%);
+  animation: losers-gamble-shimmer 2.7s ease-in-out infinite;
+}
+
+.losers-gamble-card.neon-flare.is-face-up {
+  filter: drop-shadow(0 0 11px rgba(34, 211, 238, 0.34)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.3));
+}
+
+.losers-gamble-card.classic-flip.is-face-up {
+  animation-duration: 430ms;
+}
+
+.losers-gamble-card-reveal {
+  animation-delay: calc(var(--card-index, 0) * 90ms);
+}
+
+.losers-gamble-guess-card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 110px;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 5px 8px;
+  color: #f5f3ff;
+  border: 1px solid rgba(148, 135, 191, 0.28);
+  border-radius: 12px;
+  background: rgba(18, 16, 40, 0.72);
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.losers-gamble-guess-card:not(:disabled):hover {
+  transform: translateY(-4px);
+  border-color: var(--lg-accent);
+}
+
+.losers-gamble-guess-card:disabled {
+  cursor: default;
+}
+
+.losers-gamble-guess-card.is-selected {
+  border-color: var(--lg-gold);
+  background: rgba(120, 74, 16, 0.25);
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.18);
+  transform: translateY(-5px);
+}
+
+.losers-gamble-guess-card .losers-gamble-card {
+  width: min(100%, 78px);
+}
+
+.losers-gamble-slot-number {
+  color: var(--lg-accent);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.losers-gamble-slot-name {
+  min-height: 12px;
+  color: #d4d0e4;
+  font-size: clamp(7px, 0.8vw, 9px);
+  font-weight: 800;
+  text-align: center;
+}
+
+.losers-gamble-lock-row {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.losers-gamble-lock-row > span {
+  color: #aaa9c1;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.losers-gamble-lock-button,
+.losers-gamble-postgame-actions button {
+  display: inline-flex;
+  min-height: 40px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  color: #131022;
+  border: 1px solid #ffe6a1;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.19);
+  font-size: 10px;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.losers-gamble-lock-button:disabled {
+  color: #88869d;
+  border-color: rgba(148, 135, 191, 0.2);
+  background: rgba(57, 55, 77, 0.55);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.losers-gamble-waiting {
+  display: grid;
+  min-height: 210px;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  color: #dedaf0;
+  text-align: center;
+}
+
+.losers-gamble-waiting-orbit {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 6px;
+  place-items: center;
+  color: var(--lg-gold);
+  border: 1px solid rgba(251, 191, 36, 0.46);
+  border-radius: 50%;
+  box-shadow: 0 0 25px rgba(251, 191, 36, 0.2);
+  animation: losers-gamble-orbit 1.7s ease-in-out infinite;
+}
+
+.losers-gamble-waiting strong {
+  font-size: 13px;
+  letter-spacing: 0.13em;
+}
+
+.losers-gamble-waiting span {
+  color: #9896b0;
+  font-size: 10px;
+}
+
+.losers-gamble-result-list {
+  display: grid;
+  gap: 8px;
+}
+
+.losers-gamble-result-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 135px) minmax(0, 1fr) minmax(88px, 118px);
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border: 1px solid rgba(148, 135, 191, 0.16);
+  border-radius: 10px;
+  background: rgba(17, 16, 39, 0.7);
+}
+
+.losers-gamble-result-row.is-house {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(82, 57, 18, 0.16);
+}
+
+.losers-gamble-result-player {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: #e8e5f4;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.losers-gamble-result-player > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.losers-gamble-result-player svg {
+  flex: 0 0 auto;
+  color: var(--lg-gold);
+}
+
+.losers-gamble-result-initial {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--lg-accent);
+  border: 1px solid rgba(34, 211, 238, 0.38);
+  border-radius: 50%;
+  font-size: 10px;
+}
+
+.losers-gamble-result-guesses {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(24px, 38px));
+  justify-content: center;
+  gap: 3px;
+}
+
+.losers-gamble-result-chip {
+  display: grid;
+  min-width: 0;
+  aspect-ratio: 0.74;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(251, 113, 133, 0.4);
+  border-radius: 4px;
+  background: rgba(127, 29, 29, 0.16);
+  color: #fb7185;
+  font-size: 10px;
+}
+
+.losers-gamble-result-chip.is-correct {
+  border-color: rgba(52, 211, 153, 0.62);
+  background: rgba(6, 95, 70, 0.2);
+  box-shadow: 0 0 9px rgba(52, 211, 153, 0.12);
+}
+
+.losers-gamble-result-chip .losers-gamble-card {
+  width: 100%;
+  max-width: none;
+  border-radius: 4px;
+  animation: none;
+}
+
+.losers-gamble-result-score {
+  display: grid;
+  justify-items: end;
+}
+
+.losers-gamble-result-score strong {
+  color: var(--lg-gold);
+  font-size: 14px;
+}
+
+.losers-gamble-result-score small {
+  color: #aaa7bf;
+  font-size: 7px;
+  text-align: right;
+}
+
+.losers-gamble-next-round {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: #c6c2d8;
+  font-size: 9px;
+}
+
+.losers-gamble-next-round svg {
+  color: var(--lg-accent);
+}
+
+.losers-gamble-sidebar {
+  display: grid;
+  gap: 15px;
+}
+
+.losers-gamble-scoreboard,
+.losers-gamble-settings {
+  padding: 16px;
+}
+
+.losers-gamble-sidebar-title {
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(148, 135, 191, 0.2);
+  color: var(--lg-accent);
+}
+
+.losers-gamble-sidebar-title > div {
+  display: grid;
+  gap: 3px;
+}
+
+.losers-gamble-sidebar-title span {
+  color: #9693b0;
+  font-size: 8px;
+  letter-spacing: 0.15em;
+}
+
+.losers-gamble-sidebar-title strong {
+  color: #f2efff;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+
+.losers-gamble-player-list {
+  display: grid;
+  gap: 11px;
+  padding-top: 13px;
+}
+
+.losers-gamble-player {
+  padding: 9px;
+  border: 1px solid rgba(148, 135, 191, 0.16);
+  border-radius: 10px;
+  background: rgba(5, 7, 22, 0.34);
+}
+
+.losers-gamble-player.is-me {
+  border-color: rgba(34, 211, 238, 0.46);
+  box-shadow: inset 0 0 14px rgba(34, 211, 238, 0.055);
+}
+
+.losers-gamble-player.is-house {
+  border-color: rgba(251, 191, 36, 0.44);
+  background: rgba(87, 57, 12, 0.13);
+}
+
+.losers-gamble-player-top {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.losers-gamble-player-ident {
+  min-width: 0;
+  gap: 9px;
+}
+
+.losers-gamble-player-ident > div:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.losers-gamble-player-ident strong {
+  overflow: hidden;
+  color: #f0edf9;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.losers-gamble-player-ident small {
+  color: #9996b0;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.losers-gamble-player-score {
+  color: var(--lg-gold);
+  font-size: 19px;
+}
+
+.losers-gamble-house-avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--lg-gold);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 50%;
+  background: rgba(251, 191, 36, 0.11);
+}
+
+.losers-gamble-score-track {
+  height: 3px;
+  margin: 9px 0 6px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(148, 135, 191, 0.18);
+}
+
+.losers-gamble-score-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--lg-accent), var(--lg-accent-two));
+  transition: width 420ms ease;
+}
+
+.losers-gamble-player.is-house .losers-gamble-score-track span {
+  background: linear-gradient(90deg, #fbbf24, #fb7185);
+}
+
+.losers-gamble-round-points {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  color: #88859f;
+  font-size: 8px;
+}
+
+.losers-gamble-round-points span.is-current {
+  color: var(--lg-accent);
+  font-weight: 900;
+}
+
+.losers-gamble-score-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  color: #a8a5ba;
+  font-size: 8px;
+}
+
+.losers-gamble-score-note svg {
+  color: #34d399;
+}
+
+.losers-gamble-settings label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  color: #b7b4ca;
+  font-size: 9px;
+}
+
+.losers-gamble-settings select {
+  width: 100%;
+  padding: 8px 9px;
+  color: #f2efff;
+  border: 1px solid rgba(148, 135, 191, 0.3);
+  border-radius: 7px;
+  outline: none;
+  background: #111127;
+  font: inherit;
+}
+
+.losers-gamble-settings select:focus {
+  border-color: var(--lg-accent);
+}
+
+.losers-gamble-settings option {
+  color: #f2efff;
+  background: #111127;
+}
+
+.losers-gamble-settings > p {
+  margin: 11px 0 0;
+  color: #88859f;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.losers-gamble-settlement {
+  margin-top: 15px;
+  padding: 22px;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at top, rgba(251, 191, 36, 0.14), transparent 58%),
+    rgba(31, 22, 31, 0.82);
+  text-align: center;
+  animation: losers-gamble-settlement-in 700ms cubic-bezier(0.18, 0.72, 0.25, 1) both;
+}
+
+.losers-gamble-settlement-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 13px;
+  place-items: center;
+  color: #171126;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff1a8, #f59e0b);
+  box-shadow: 0 0 28px rgba(251, 191, 36, 0.34);
+}
+
+.losers-gamble-settlement h2 {
+  margin: 3px 0 7px;
+  color: #fff3c4;
+  font-family: var(--font-arcade, ui-monospace, monospace);
+  font-size: clamp(19px, 3vw, 28px);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 22px rgba(251, 191, 36, 0.28);
+}
+
+.losers-gamble-settlement-copy {
+  margin: 0 auto 16px;
+  color: #b6b0c5;
+  font-size: 10px;
+}
+
+.losers-gamble-receipt {
+  display: grid;
+  max-width: 520px;
+  margin: 0 auto;
+  border: 1px solid rgba(251, 191, 36, 0.24);
+  border-radius: 10px;
+  background: rgba(6, 7, 20, 0.4);
+  text-align: left;
+}
+
+.losers-gamble-receipt > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  color: #bdb8cc;
+  border-bottom: 1px solid rgba(148, 135, 191, 0.12);
+  font-size: 9px;
+}
+
+.losers-gamble-receipt > div:last-child {
+  border-bottom: 0;
+}
+
+.losers-gamble-receipt strong {
+  color: #fbbf24;
+}
+
+.losers-gamble-archive {
+  max-width: 620px;
+  margin: 15px auto 0;
+  text-align: left;
+}
+
+.losers-gamble-archive h3 {
+  margin: 0 0 7px;
+  color: #a9a5be;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.losers-gamble-archive details {
+  margin-top: 6px;
+  border: 1px solid rgba(168, 85, 247, 0.22);
+  border-radius: 8px;
+  background: rgba(6, 7, 20, 0.35);
+}
+
+.losers-gamble-archive summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  color: #f5f3ff;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.losers-gamble-archive summary span {
+  overflow: hidden;
+  color: #aaa6bb;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.losers-gamble-archive-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 52px));
+  justify-content: center;
+  gap: 6px;
+  padding: 7px;
+}
+
+.losers-gamble-archive-scores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 12px;
+  padding: 0 8px 9px;
+  color: #bbb7ca;
+  font-size: 8px;
+}
+
+.losers-gamble-postgame-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.losers-gamble-postgame-actions button {
+  min-height: 36px;
+  font-size: 9px;
+}
+
+.losers-gamble-postgame-actions button.is-secondary {
+  color: #e7e4f2;
+  border-color: rgba(168, 85, 247, 0.5);
+  background: rgba(58, 34, 87, 0.62);
+  box-shadow: none;
+}
+
+.losers-gamble-postgame-actions > span {
+  align-self: center;
+  color: #aaa6bb;
+  font-size: 9px;
+}
+
+.losers-gamble-footer {
+  width: min(1440px, 100%);
+  margin: 13px auto 0;
+  color: #66637e;
+  font-size: 8px;
+  letter-spacing: 0.17em;
+  text-align: center;
+}
+
+@keyframes losers-gamble-pulse {
+  50% { opacity: 0.5; transform: scale(0.88); }
+}
+
+@keyframes losers-gamble-orbit {
+  50% { transform: rotate(12deg) scale(1.05); box-shadow: 0 0 35px rgba(251, 191, 36, 0.32); }
+}
+
+@keyframes losers-gamble-card-flip {
+  0% { opacity: 0.55; transform: perspective(600px) rotateY(88deg) scale(0.92); }
+  55% { opacity: 1; transform: perspective(600px) rotateY(-8deg) scale(1.035); }
+  100% { transform: perspective(600px) rotateY(0) scale(1); }
+}
+
+@keyframes losers-gamble-shimmer {
+  55%, 100% { transform: translateX(120%); }
+}
+
+@keyframes losers-gamble-settlement-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 940px) {
+  .losers-gamble-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .losers-gamble-sidebar {
+    grid-template-columns: minmax(0, 1.2fr) minmax(240px, 0.8fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .losers-gamble-screen {
+    padding: 12px;
+  }
+
+  .losers-gamble-header {
+    margin-bottom: 12px;
+  }
+
+  .losers-gamble-brand-mark {
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+  }
+
+  .losers-gamble-brand {
+    gap: 9px;
+  }
+
+  .losers-gamble-kicker {
+    font-size: 7px;
+  }
+
+  .losers-gamble-round-badge {
+    min-width: 58px;
+    padding: 6px 8px;
+  }
+
+  .losers-gamble-table {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .losers-gamble-section-heading {
+    align-items: flex-start;
+    font-size: 8px;
+  }
+
+  .losers-gamble-hidden-row,
+  .losers-gamble-guess-panel,
+  .losers-gamble-results {
+    padding: 10px;
+  }
+
+  .losers-gamble-guess-slots,
+  .losers-gamble-hidden-cards {
+    gap: 4px;
+  }
+
+  .losers-gamble-guess-card {
+    gap: 3px;
+    padding: 5px 2px 6px;
+    border-radius: 8px;
+  }
+
+  .losers-gamble-guess-card .losers-gamble-card {
+    width: 100%;
+  }
+
+  .losers-gamble-slot-name {
+    font-size: 7px;
+  }
+
+  .losers-gamble-lock-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .losers-gamble-lock-button {
+    width: 100%;
+  }
+
+  .losers-gamble-result-row {
+    grid-template-columns: minmax(65px, 1fr) minmax(0, 1.5fr) minmax(68px, 0.8fr);
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .losers-gamble-result-player {
+    gap: 4px;
+    font-size: 8px;
+  }
+
+  .losers-gamble-result-guesses {
+    grid-template-columns: repeat(5, minmax(16px, 30px));
+    gap: 2px;
+  }
+
+  .losers-gamble-result-score strong {
+    font-size: 12px;
+  }
+
+  .losers-gamble-result-score small {
+    font-size: 6px;
+  }
+
+  .losers-gamble-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .losers-gamble-screen *,
+  .losers-gamble-screen *::before,
+  .losers-gamble-screen *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

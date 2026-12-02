@@ -50,9 +50,8 @@ export const GuessWhoGame: React.FC<GuessWhoGameProps> = ({
   };
 
   const handleAnswer = (answer: 'yes' | 'no') => {
-    if (!gameState.currentQuestionId) return;
     soundService.playTurn();
-    onAction('ANSWER', { answer, questionId: gameState.currentQuestionId });
+    onAction('ANSWER', { answer });
   };
 
   const handleConfirmAccusation = () => {
@@ -82,7 +81,7 @@ export const GuessWhoGame: React.FC<GuessWhoGameProps> = ({
         </div>
 
         {/* 4 rows x 5 columns = 20 cards */}
-        <div data-game-board="mystery-persona" className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 rounded-xl p-2">
+        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
           {gameState.characters.map(char => {
             const isFlipped = myFlippedIds.includes(char.id);
 
@@ -90,7 +89,6 @@ export const GuessWhoGame: React.FC<GuessWhoGameProps> = ({
               <button
                 key={char.id}
                 type="button"
-                data-persona-card
                 onClick={() => handleToggleFlip(char.id)}
                 className={`relative p-2 rounded-xl border-2 transition-all flex flex-col items-center justify-between min-h-[96px] sm:min-h-[110px] ${
                   isFlipped
@@ -98,18 +96,11 @@ export const GuessWhoGame: React.FC<GuessWhoGameProps> = ({
                     : 'bg-[var(--surface-card)] border-[var(--border)] shadow-[2px_2px_0px_var(--shadow-color)] hover:-translate-y-1'
                 }`}
               >
-                {/* Character Icon / Hair / Face Visual */}
-                <div data-persona-portrait className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-black flex items-center justify-center relative overflow-hidden bg-amber-100">
-                  <span className="text-lg sm:text-xl">
-                    {char.traits.gender === 'female' ? '👩' : '👨'}
-                  </span>
-                  {char.traits.hasHat && (
-                    <span className="absolute top-0 text-[10px]">🎩</span>
-                  )}
-                  {char.traits.hasGlasses && (
-                    <span className="absolute bottom-1 text-[10px]">👓</span>
-                  )}
-                </div>
+                <img
+                  src={char.image}
+                  alt={`${char.name} portrait`}
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg border-2 border-black object-cover bg-[var(--surface)]"
+                />
 
                 <span className="font-bold text-xs mt-1 text-[var(--text-primary)] truncate max-w-full">
                   {char.name}
@@ -145,9 +136,11 @@ export const GuessWhoGame: React.FC<GuessWhoGameProps> = ({
             </div>
 
             <div className="flex items-center gap-3 bg-[var(--surface)] p-2.5 rounded-lg border border-[var(--border)]">
-              <div className="w-12 h-12 rounded-full border-2 border-black bg-amber-100 flex items-center justify-center text-2xl">
-                {mySecret.traits.gender === 'female' ? '👩' : '👨'}
-              </div>
+              <img
+                src={mySecret.image}
+                alt={`${mySecret.name} secret portrait`}
+                className="w-14 h-14 rounded-lg border-2 border-black object-cover bg-[var(--surface)]"
+              />
               <div className="text-xs">
                 <div className="font-bold text-sm text-[var(--text-primary)]">{mySecret.name}</div>
                 <div className="font-mono text-[10px] text-[var(--text-secondary)]">
@@ -171,13 +164,13 @@ export const GuessWhoGame: React.FC<GuessWhoGameProps> = ({
           {gameState.gameStatus === 'answering' && (
             <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/60 border-2 border-amber-400 space-y-2">
               <span className="text-[11px] font-mono font-bold text-amber-900 dark:text-amber-200 block">
-                {gameState.currentQuestionAskerId === myPlayerId ? 'Your question:' : `${players.find(player => player.id === gameState.currentQuestionAskerId)?.name || 'Opponent'} asks:`}
+                Opponent Asks:
               </span>
               <p className="text-xs font-bold text-[var(--text-primary)]">
                 "{gameState.currentQuestion}"
               </p>
 
-              {gameState.currentQuestionAskerId !== myPlayerId ? (
+              {!isMyTurn ? (
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     onClick={() => handleAnswer('yes')}
@@ -246,23 +239,6 @@ export const GuessWhoGame: React.FC<GuessWhoGameProps> = ({
             </div>
           )}
 
-          <div data-guess-who-history className="space-y-1 border-t border-[var(--border-subtle)] pt-2">
-            <span className="text-[10px] font-mono font-bold uppercase text-[var(--text-secondary)]">Question history</span>
-            {gameState.questionLog.length === 0 ? (
-              <p className="text-[11px] text-[var(--text-secondary)]">No questions answered yet.</p>
-            ) : (
-              <ol className="max-h-28 space-y-1 overflow-y-auto">
-                {gameState.questionLog.slice(-5).reverse().map(entry => (
-                  <li key={entry.id} className="rounded border border-[var(--border-subtle)] px-2 py-1 text-[11px]">
-                    <span className="font-bold">{players.find(player => player.id === entry.askerId)?.name || 'Player'}:</span>{' '}
-                    {entry.question}
-                    <span className="ml-1 font-bold uppercase text-[var(--accent-primary)]">— {entry.answer}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-
           {/* Accuse Action */}
           <div className="pt-2 border-t border-[var(--border-subtle)]">
             <button
@@ -286,7 +262,7 @@ export const GuessWhoGame: React.FC<GuessWhoGameProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="retro-box-lg rounded-xl p-5 bg-[var(--surface)] max-w-sm w-full space-y-4 text-center">
             <h4 className="font-arcade text-base uppercase text-rose-500">
-              🚨 Final Accusation Warning!
+              Final Accusation Warning
             </h4>
             <p className="text-xs text-[var(--text-secondary)] font-mono">
               Careful! If your accusation is correct, you win immediately. If wrong, you lose the game!

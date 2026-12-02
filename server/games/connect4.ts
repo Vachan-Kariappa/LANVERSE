@@ -106,7 +106,7 @@ export class ServerConnect4Game {
   }
 
   public getWinner(): string | null {
-    return this.winner;
+    return this.winner || (this.isDraw ? 'draw' : null);
   }
 
   public getState(): Connect4GameState {

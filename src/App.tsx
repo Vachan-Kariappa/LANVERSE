@@ -7,7 +7,9 @@ import {
   ArrowRight,
   ShieldCheck,
   Gamepad2,
-  Share2
+  Share2,
+  Download,
+  Bot
 } from 'lucide-react';
 import {
   AnimalAvatar,
@@ -15,15 +17,13 @@ import {
   ChessPieceSet,
   ChessTimeControl,
   GameId,
-  Player,
   ReactionItem,
   RoomState,
   ServerMessage,
   ThemeMode,
-  WumpusDifficulty,
-  WumpusMode,
-  WumpusGameState,
-  WumpusAction
+  WerewolfGameState,
+  LosersGambleGameState,
+  FutureKingdomGameState
 } from './types/game';
 import { socketService, ConnectionState } from './services/socket';
 import { soundService } from './services/sound';
@@ -38,16 +38,7 @@ import { AboutModal } from './components/AboutModal';
 import { GameLibraryView } from './components/GameLibraryView';
 import { LobbyView } from './components/LobbyView';
 import { GameOverModal } from './components/GameOverModal';
-import { GameAppearanceControls } from './components/GameAppearanceControls';
 import { GAMES_CATALOG } from './data/games';
-import {
-  GAME_APPEARANCE_STORAGE_KEY,
-  getDefaultGameAppearances,
-  getGameAppearanceOption,
-  loadGameAppearances
-} from './data/gameAppearance';
-import { ServerWumpusGame } from '../server/games/wumpus';
-import type { CSSProperties } from 'react';
 
 // Active Game Views
 import { ChessGame } from './components/games/ChessGame';
@@ -60,6 +51,11 @@ import { LudoGame } from './components/games/LudoGame';
 import { DotsAndBoxesGame } from './components/games/DotsAndBoxesGame';
 import { NineMensMorrisGame } from './components/games/NineMensMorrisGame';
 import { WumpusGame } from './components/games/WumpusGame';
+import { BlockadeGame } from './components/games/BlockadeGame';
+import { FlipSevenGame } from './components/games/FlipSevenGame';
+import { WerewolfGame } from './components/games/WerewolfGame';
+import { LosersGambleGame } from './components/games/LosersGambleGame';
+import { FutureKingdomGame } from './components/games/FutureKingdomGame';
 
 export default function App() {
   // Navigation & Screen View
@@ -71,8 +67,7 @@ export default function App() {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [hostPresetGameId, setHostPresetGameId] = useState<GameId>('chess');
-  const [hostPresetWumpusMode, setHostPresetWumpusMode] = useState<WumpusMode>('cooperative');
-  const [hostPresetWumpusDifficulty, setHostPresetWumpusDifficulty] = useState<WumpusDifficulty>('normal');
+  const [initialJoinCode, setInitialJoinCode] = useState<string>('');
 
   // Persistent User Preferences
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -94,14 +89,6 @@ export default function App() {
   const [chessPieceSet, setChessPieceSet] = useState<ChessPieceSet>(() => {
     return (localStorage.getItem('lanverse_chess_piece_set') as ChessPieceSet) || 'classic';
   });
-  const [gameAppearances, setGameAppearances] = useState(loadGameAppearances);
-  const [soloWumpusGameState, setSoloWumpusGameState] = useState<WumpusGameState | null>(null);
-  const [soloWumpusPlayer, setSoloWumpusPlayer] = useState<Player | null>(null);
-  const [soloWumpusDifficulty, setSoloWumpusDifficulty] = useState<WumpusDifficulty>('normal');
-  const [soloNextDifficulty, setSoloNextDifficulty] = useState<WumpusDifficulty>('normal');
-  const [soloWumpusResult, setSoloWumpusResult] = useState<{ winner: string | null; reason?: string } | null>(null);
-  const [soloWumpusActionError, setSoloWumpusActionError] = useState<string | null>(null);
-  const soloWumpusEngine = React.useRef<ServerWumpusGame | null>(null);
 
   // Local Network Information
   const [localIp, setLocalIp] = useState<string>('localhost');
@@ -112,6 +99,7 @@ export default function App() {
   const [myPlayerId, setMyPlayerId] = useState<string>('');
   const [connectionState, setConnectionState] = useState<ConnectionState>('DISCONNECTED');
   const [reactions, setReactions] = useState<ReactionItem[]>([]);
+  const [pendingNavigation, setPendingNavigation] = useState<'home' | 'library' | 'lobby' | 'settings' | 'about' | null>(null);
 
   // Game Over State
   const [gameOverData, setGameOverData] = useState<{
@@ -136,6 +124,16 @@ export default function App() {
   }, [avatar]);
 
   useEffect(() => {
+    if (!room || (room.status !== 'lobby' && room.status !== 'playing')) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [room?.status]);
+
+  useEffect(() => {
     localStorage.setItem('lanverse_chess_board_theme', chessBoardTheme);
   }, [chessBoardTheme]);
 
@@ -143,11 +141,7 @@ export default function App() {
     localStorage.setItem('lanverse_chess_piece_set', chessPieceSet);
   }, [chessPieceSet]);
 
-  useEffect(() => {
-    localStorage.setItem(GAME_APPEARANCE_STORAGE_KEY, JSON.stringify(gameAppearances));
-  }, [gameAppearances]);
-
-  // Fetch local network info on mount
+  // Fetch local network info and check URL query params on mount
   useEffect(() => {
     fetch('/api/network-info')
       .then(res => res.json())
@@ -162,32 +156,43 @@ export default function App() {
           setLocalIp(window.location.hostname || '127.0.0.1');
         }
       });
+
+    // Check URL parameters for instant join (e.g. ?join=CODE)
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('join');
+      if (code) {
+        setInitialJoinCode(code.trim().toUpperCase());
+        setIsJoinModalOpen(true);
+      }
+    }
   }, []);
 
   // Subscribe to socket messages and connection state
   useEffect(() => {
-    const unsubState = socketService.onStateChange((state, detail) => {
+    const unsubState = socketService.onStateChange(state => {
       setConnectionState(state);
-      if (state === 'DISCONNECTED' && detail === 'Connection lost. Please reconnect.') {
-        setRoom(null);
-        setMyPlayerId('');
-        setGameOverData(null);
-        setReactions([]);
-        setCurrentTab('home');
-      }
     });
 
     const unsubMsg = socketService.onMessage((msg: ServerMessage) => {
       switch (msg.type) {
         case 'ROOM_CREATED':
-        case 'ROOM_JOINED':
-        case 'ROOM_RESUMED': {
+        case 'ROOM_JOINED': {
           setRoom(msg.payload.room);
           setMyPlayerId(msg.payload.playerId);
+          socketService.setResumeSession(msg.payload.room.code, msg.payload.playerId, msg.payload.resumeToken);
           setCurrentTab('lobby');
           setIsHostModalOpen(false);
           setIsJoinModalOpen(false);
           setGameOverData(null);
+          break;
+        }
+
+        case 'ROOM_RESUMED': {
+          setRoom(msg.payload.room);
+          setMyPlayerId(msg.payload.playerId);
+          setCurrentTab(msg.payload.room.status === 'playing' ? 'game' : 'lobby');
+          socketService.setResumeSession(msg.payload.room.code, msg.payload.playerId, msg.payload.resumeToken);
           break;
         }
 
@@ -223,11 +228,14 @@ export default function App() {
 
         case 'GAME_OVER': {
           setRoom(msg.payload.room);
-          setGameOverData({
-            winner: msg.payload.winner,
-            winnerName: msg.payload.winnerName,
-            reason: msg.payload.reason
-          });
+          if (msg.payload.room.selectedGame === 'werewolf' || msg.payload.room.selectedGame === 'losersGamble' || msg.payload.room.selectedGame === 'futureKingdom') setGameOverData(null);
+          else {
+            setGameOverData({
+              winner: msg.payload.winner,
+              winnerName: msg.payload.winnerName,
+              reason: msg.payload.reason
+            });
+          }
           break;
         }
 
@@ -243,6 +251,22 @@ export default function App() {
           break;
         }
 
+        case 'WEREWOLF_CHAT_MESSAGE': {
+          soundService.playWerewolfChat();
+          setRoom(prev => {
+            if (!prev || prev.selectedGame !== 'werewolf' || !prev.gameState) return prev;
+            const gameState = prev.gameState as WerewolfGameState;
+            return {
+              ...prev,
+              gameState: {
+                ...gameState,
+                chatMessages: [...gameState.chatMessages, msg.payload.message].slice(-100)
+              }
+            };
+          });
+          break;
+        }
+
         case 'REACTION': {
           const rx = msg.payload.reaction;
           setReactions(prev => [...prev, rx]);
@@ -253,26 +277,17 @@ export default function App() {
         }
 
         case 'ERROR': {
-          if (msg.payload.code === 'SESSION_NOT_FOUND') {
+          if (msg.payload.code === 'ROOM_KICKED') {
+            alert('You have been removed from this room by the host.');
             setRoom(null);
             setMyPlayerId('');
-            setGameOverData(null);
-            setReactions([]);
             setCurrentTab('home');
-          }
-          if (!socketService.isAwaitingJoinResponse()) {
+            setGameOverData(null);
+            socketService.clearResumeSession();
+            socketService.disconnect();
+          } else {
             alert(`LANVERSE Notice: ${msg.payload.message}`);
           }
-          break;
-        }
-
-        case 'ROOM_CLOSED': {
-          setRoom(null);
-          setMyPlayerId('');
-          setCurrentTab('home');
-          setGameOverData(null);
-          setReactions([]);
-          alert(msg.payload.message);
           break;
         }
       }
@@ -289,17 +304,16 @@ export default function App() {
     hostName: string,
     hostAvatar: AnimalAvatar,
     selectedGame: GameId,
-    chessTimeControl: ChessTimeControl,
-    wumpusMode: WumpusMode,
-    wumpusDifficulty: WumpusDifficulty
+    chessTimeControl: ChessTimeControl
   ) => {
     setPlayerName(hostName);
     setAvatar(hostAvatar);
 
     try {
+      socketService.clearResumeSession();
       // Connect to local server
       await socketService.connect(localIp, localPort);
-      socketService.hostRoom(hostName, hostAvatar, selectedGame, chessTimeControl, wumpusMode, wumpusDifficulty);
+      socketService.hostRoom(hostName, hostAvatar, selectedGame, chessTimeControl, undefined, undefined, localIp, localPort);
     } catch (err: any) {
       alert(`Could not start hosting: ${err.message || 'Server connection failed.'}`);
     }
@@ -315,100 +329,35 @@ export default function App() {
     setPlayerName(joinerName);
     setAvatar(joinerAvatar);
 
+    socketService.clearResumeSession();
     await socketService.connect(targetHost, targetPort);
-    await socketService.joinRoom(targetRoomCode, joinerName, joinerAvatar);
+    socketService.joinRoom(targetRoomCode, joinerName, joinerAvatar);
   };
 
   const handleLeaveRoom = () => {
     socketService.leaveRoom();
+    socketService.clearResumeSession();
     setRoom(null);
     setMyPlayerId('');
     setCurrentTab('home');
     setGameOverData(null);
-    setReactions([]);
+    setPendingNavigation(null);
   };
 
-  const startSoloWumpus = (difficulty: WumpusDifficulty) => {
-    if (room) {
-      alert('Leave the active LAN room before starting a standalone expedition.');
+  const requestNavigation = (destination: 'home' | 'library' | 'lobby' | 'settings' | 'about') => {
+    if ((room && (room.status === 'lobby' || room.status === 'playing')) && destination !== 'lobby') {
+      setPendingNavigation(destination);
       return;
     }
-
-    const player: Player = {
-      id: 'solo-adventurer',
-      name: playerName || 'Adventurer',
-      avatar,
-      isHost: true,
-      isReady: true,
-      isConnected: true,
-      score: 0,
-      joinedAt: Date.now()
-    };
-    const engine = new ServerWumpusGame([player], difficulty, 'solo');
-
-    soloWumpusEngine.current = engine;
-    setSoloWumpusPlayer(player);
-    setSoloWumpusDifficulty(difficulty);
-    setSoloNextDifficulty(difficulty);
-    setSoloWumpusGameState(engine.getState());
-    setSoloWumpusResult(null);
-    setSoloWumpusActionError(null);
-    setCurrentTab('game');
-  };
-
-  const handleSoloWumpusAction = (action: WumpusAction, data?: unknown) => {
-    if (!soloWumpusEngine.current || !soloWumpusPlayer) return;
-    const result = soloWumpusEngine.current.executeAction(
-      soloWumpusPlayer.id,
-      action,
-      data
-    );
-    if (!result.success) {
-      setSoloWumpusActionError(result.message || 'That action could not be completed.');
+    if (destination === 'settings') {
+      setIsSettingsModalOpen(true);
       return;
     }
-
-    setSoloWumpusActionError(null);
-    setSoloWumpusGameState(soloWumpusEngine.current.getState());
-    const outcome = soloWumpusEngine.current.checkGameOver();
-    if (outcome.isOver) {
-      setSoloWumpusResult({ winner: outcome.winner, reason: outcome.reason });
+    if (destination === 'about') {
+      setIsAboutModalOpen(true);
+      return;
     }
-  };
-
-  const returnFromSoloWumpus = () => {
-    soloWumpusEngine.current = null;
-    setSoloWumpusGameState(null);
-    setSoloWumpusPlayer(null);
-    setSoloWumpusResult(null);
-    setSoloWumpusActionError(null);
-    setCurrentTab('library');
-  };
-
-  const selectGameAppearance = (gameId: GameId, optionId: string) => {
-    setGameAppearances(previous => ({ ...previous, [gameId]: optionId }));
-    if (gameId === 'chess') {
-      const chessStyles: Record<string, { board: ChessBoardTheme; pieces: ChessPieceSet }> = {
-        woodland: { board: 'classic-wood', pieces: 'classic' },
-        sakura: { board: 'ivory-sage', pieces: 'retro-comic' },
-        royal: { board: 'midnight', pieces: 'classic' },
-        neon: { board: 'arcade-neon', pieces: 'pixel-arcade' }
-      };
-      const style = chessStyles[optionId];
-      if (style) {
-        setChessBoardTheme(style.board);
-        setChessPieceSet(style.pieces);
-      }
-    }
-  };
-
-  const resetGameAppearance = (gameId: GameId) => {
-    const defaults = getDefaultGameAppearances();
-    setGameAppearances(previous => ({ ...previous, [gameId]: defaults[gameId] }));
-    if (gameId === 'chess') {
-      setChessBoardTheme('classic-wood');
-      setChessPieceSet('classic');
-    }
+    setCurrentTab(destination);
   };
 
   // Render active game component based on selectedGame
@@ -423,27 +372,6 @@ export default function App() {
             myPlayerId={myPlayerId}
             players={room.players}
             onAction={(action, data) => socketService.sendGameAction(action, data)}
-            boardTheme={chessBoardTheme}
-            pieceSet={chessPieceSet}
-            onChangeBoardTheme={boardTheme => {
-              setChessBoardTheme(boardTheme);
-              const appearanceByBoard: Record<ChessBoardTheme, string> = {
-                'classic-wood': 'woodland',
-                'ivory-sage': 'sakura',
-                midnight: 'royal',
-                'arcade-neon': 'neon'
-              };
-              setGameAppearances(previous => ({ ...previous, chess: appearanceByBoard[boardTheme] }));
-            }}
-            onChangePieceSet={pieceSet => {
-              setChessPieceSet(pieceSet);
-              const appearanceByPiece: Record<ChessPieceSet, string> = {
-                classic: chessBoardTheme === 'midnight' ? 'royal' : chessBoardTheme === 'arcade-neon' ? 'neon' : 'woodland',
-                'retro-comic': 'sakura',
-                'pixel-arcade': 'neon'
-              };
-              setGameAppearances(previous => ({ ...previous, chess: appearanceByPiece[pieceSet] }));
-            }}
           />
         );
 
@@ -464,6 +392,74 @@ export default function App() {
             myPlayerId={myPlayerId}
             players={room.players}
             onAction={(action, data) => socketService.sendGameAction(action, data)}
+          />
+        );
+
+      case 'blockade':
+        return (
+          <BlockadeGame
+            gameState={room.gameState as any}
+            myPlayerId={myPlayerId}
+            players={room.players}
+            onAction={(action, data) => socketService.sendGameAction(action, data)}
+          />
+        );
+
+      case 'flipSeven':
+        return (
+          <FlipSevenGame
+            gameState={room.gameState as any}
+            myPlayerId={myPlayerId}
+            players={room.players}
+            onAction={(action, data) => socketService.sendGameAction(action, data)}
+          />
+        );
+
+      case 'werewolf':
+        return (
+          <WerewolfGame
+            gameState={room.gameState as WerewolfGameState}
+            myPlayerId={myPlayerId}
+            onAction={(action, data) => socketService.sendGameAction(action, data)}
+            onChat={text => socketService.sendWerewolfChat(text)}
+            onReturnToLobby={() => {
+              if (isHost) {
+                if (window.confirm('Return the entire room to the lobby?')) {
+                  socketService.returnToLobby();
+                }
+              }
+              else setPendingNavigation('home');
+            }}
+          />
+        );
+
+      case 'futureKingdom':
+        return (
+          <FutureKingdomGame
+            gameState={room.gameState as FutureKingdomGameState}
+            myPlayerId={myPlayerId}
+            players={room.players}
+            onAction={(action, data) => socketService.sendGameAction(action, data)}
+          />
+        );
+
+      case 'losersGamble':
+        return (
+          <LosersGambleGame
+            gameState={room.gameState as LosersGambleGameState}
+            myPlayerId={myPlayerId}
+            isHost={isHost}
+            onAction={(action, data) => socketService.sendGameAction(action, data)}
+            onRestart={() => socketService.restartGame()}
+            onReturnToLobby={() => {
+              if (isHost) {
+                if (window.confirm('Return the entire room to the lobby?')) {
+                  socketService.returnToLobby();
+                }
+              } else {
+                setPendingNavigation('home');
+              }
+            }}
           />
         );
 
@@ -546,14 +542,48 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-primary)] text-[var(--text-primary)]">
+
+      {pendingNavigation && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="retro-box-lg w-full max-w-md rounded-2xl p-5 bg-[var(--surface)] border-2 border-[var(--border)] space-y-4 text-center">
+            <h2 className="font-arcade text-base text-[var(--text-primary)]">
+              Active Session
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)]">
+              You're currently in an active game. Leaving may interrupt your session. Are you sure you want to leave?
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingNavigation(null)}
+                className="retro-btn text-xs px-4 py-2 rounded-lg"
+              >
+                Stay in Game
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const destination = pendingNavigation;
+                  handleLeaveRoom();
+                  if (destination === 'settings') setIsSettingsModalOpen(true);
+                  else if (destination === 'about') setIsAboutModalOpen(true);
+                  else setCurrentTab(destination);
+                }}
+                className="retro-btn-primary text-xs px-4 py-2 rounded-lg"
+              >
+                Leave Game
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       
       {/* Universal Top Bar */}
       <Navbar
         currentTab={currentTab}
         onSelectTab={tab => {
-          if (tab === 'settings') setIsSettingsModalOpen(true);
-          else if (tab === 'about') setIsAboutModalOpen(true);
-          else setCurrentTab(tab);
+          if (tab === 'game') return;
+          requestNavigation(tab);
         }}
         currentTheme={theme}
         onSelectTheme={setTheme}
@@ -581,7 +611,7 @@ export default function App() {
               <div className="space-y-4 max-w-2xl text-center lg:text-left">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-secondary)] border border-[var(--border)] text-xs font-mono font-bold text-[var(--accent-primary)] shadow-sm">
                   <Sparkles className="w-3.5 h-3.5 animate-spin" />
-                  <span>OFFLINE READY · LOCAL MULTIPLAYER</span>
+                  <span>OFFLINE READY · 100% LOCAL MULTIPLAYER</span>
                 </div>
 
                 <h1 className="font-arcade text-3xl sm:text-4xl lg:text-5xl tracking-wide text-[var(--text-primary)] leading-tight">
@@ -591,7 +621,7 @@ export default function App() {
                   “Your Network. Your Universe.”
                 </p>
                 <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed font-medium">
-                  Plug in over local Wi-Fi, Ethernet, or mobile hotspot. Gather friends, host low-latency matches, and play {GAMES_CATALOG.length} multiplayer games without internet game servers or accounts.
+                  Plug in over local Wi-Fi, Ethernet, or mobile hotspot. Gather friends, host zero-latency matches, and play {GAMES_CATALOG.length} complete multiplayer games without internet game servers or accounts.
                 </p>
 
                 {/* Big Primary Action Cards */}
@@ -619,6 +649,31 @@ export default function App() {
                     <span>Join a Game</span>
                   </button>
 
+                  <button
+                    onClick={async () => {
+                      soundService.playClick();
+                      await handleStartHost(playerName, avatar, 'connect4', '10min');
+                      setTimeout(() => {
+                        socketService.addBot();
+                      }, 400);
+                    }}
+                    className="retro-btn w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 shadow-[4px_4px_0px_var(--shadow-color)] text-indigo-600 dark:text-indigo-400 font-bold"
+                    title="Start an instant match with an AI Bot"
+                  >
+                    <Bot className="w-4 h-4" />
+                    <span>Practice vs AI</span>
+                  </button>
+
+                  <a
+                    href="/downloads/LANVERSE-Windows-x64.zip"
+                    download="LANVERSE-Windows-x64.zip"
+                    onClick={() => soundService.playClick()}
+                    className="retro-btn w-full sm:w-auto px-4 py-3.5 rounded-xl text-sm flex items-center justify-center gap-2 shadow-[4px_4px_0px_var(--shadow-color)] text-[var(--accent-primary)] font-bold"
+                    title="Download standalone Windows desktop build (.exe inside)"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Windows App Bundle (.zip)</span>
+                  </a>
                 </div>
               </div>
 
@@ -747,13 +802,10 @@ export default function App() {
         {/* VIEW 2: GAME LIBRARY */}
         {currentTab === 'library' && (
           <GameLibraryView
-            onHostGame={(gameId, wumpusMode, wumpusDifficulty) => {
+            onHostGame={gameId => {
               setHostPresetGameId(gameId);
-              setHostPresetWumpusMode(wumpusMode || 'cooperative');
-              setHostPresetWumpusDifficulty(wumpusDifficulty || 'normal');
               setIsHostModalOpen(true);
             }}
-            onSoloWumpus={startSoloWumpus}
             onJoinClick={() => setIsJoinModalOpen(true)}
           />
         )}
@@ -769,90 +821,50 @@ export default function App() {
             onLeaveRoom={handleLeaveRoom}
             onSendMessage={text => socketService.sendChat(text)}
             onSendReaction={emoji => socketService.sendReaction(emoji)}
+            onAddBot={() => socketService.addBot()}
+            onRemoveBot={botId => socketService.removeBot(botId)}
+            onKickPlayer={playerId => socketService.kickPlayer(playerId)}
+            onSelectGuessWhoCollection={collection => socketService.setGuessWhoConfig(collection)}
+            onSelectChessColour={choice => socketService.setChessConfig(room?.config.chessTimeControl || '10min', choice)}
+            onSelectChainReactionBoard={shape => socketService.setChainReactionConfig(shape)}
+            onSelectBlockadeMode={mode => socketService.setBlockadeConfig(mode)}
+            onSelectWerewolfConfig={(discussionSeconds, voteMode) =>
+              socketService.setWerewolfConfig(discussionSeconds, voteMode)
+            }
             reactions={reactions}
           />
         )}
 
         {/* VIEW 4: ACTIVE GAMEPLAY */}
-        {currentTab === 'game' && (room || soloWumpusGameState) && (() => {
-          const activeGameId: GameId = room?.selectedGame || 'wumpus';
-          const selectedAppearance = gameAppearances[activeGameId];
-          const appearance = getGameAppearanceOption(activeGameId, selectedAppearance);
-          const appearanceStyle = {
-            '--appearance-accent': appearance.accent,
-            '--appearance-border': appearance.border,
-            '--appearance-glow': appearance.glow
-          } as CSSProperties;
+        {currentTab === 'game' && room && (
+          <div className="relative">
+            {renderActiveGame()}
 
-          return (
-            <div
-              className="game-appearance-shell relative mx-auto max-w-[1280px] p-2 md:p-3"
-              data-game-appearance={activeGameId}
-              data-appearance-style={appearance.id}
-              style={appearanceStyle}
-            >
-              <GameAppearanceControls
-                gameId={activeGameId}
-                selectedAppearance={selectedAppearance}
-                onSelectAppearance={optionId => selectGameAppearance(activeGameId, optionId)}
-                onReset={() => resetGameAppearance(activeGameId)}
-              />
-              {soloWumpusGameState && !room && soloWumpusPlayer ? (
-                <>
-                  {soloWumpusActionError && (
-                    <div role="alert" className="mb-3 rounded-lg border-2 border-rose-700 bg-rose-950/90 px-3 py-2 text-sm font-semibold text-rose-100">
-                      {soloWumpusActionError}
-                    </div>
-                  )}
-                  <WumpusGame
-                    gameState={soloWumpusGameState}
-                    myPlayerId={soloWumpusPlayer.id}
-                    players={[soloWumpusPlayer]}
-                    onAction={handleSoloWumpusAction}
-                    modeLabel="SOLO EXPEDITION"
-                  />
-                  <div className="fixed bottom-4 left-4 z-30">
-                    <button
-                      type="button"
-                      onClick={returnFromSoloWumpus}
-                      className="retro-btn rounded-lg px-3 py-2 text-xs font-bold shadow-md"
-                    >
-                      Return to Game Library
-                    </button>
-                  </div>
-                </>
-              ) : (
-                room && (
-                  <div className="relative">
-                    {renderActiveGame()}
-                    <div className="fixed bottom-4 left-4 z-30">
-                      <button
-                        onClick={() => {
-                          soundService.playClick();
-                          if (isHost) {
-                            if (window.confirm('Return entire room to the lobby?')) {
-                              socketService.returnToLobby();
-                            }
-                          } else if (window.confirm('Leave match and return to home screen?')) {
-                            handleLeaveRoom();
-                          }
-                        }}
-                        className="retro-btn rounded-lg bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)] shadow-md"
-                      >
-                        <span>{isHost ? '🏠 Return Room to Lobby' : '🚪 Leave Game'}</span>
-                      </button>
-                    </div>
-                  </div>
-                )
-              )}
-            </div>
-          );
-        })()}
+            {/* In-game floating leave / lobby return button */}
+            {room.selectedGame !== 'werewolf' && <div className="fixed bottom-4 left-4 z-30">
+              <button
+                onClick={() => {
+                  soundService.playClick();
+                  if (isHost) {
+                    if (window.confirm('Return entire room to the lobby?')) {
+                      socketService.returnToLobby();
+                    }
+                  } else {
+                    setPendingNavigation('home');
+                  }
+                }}
+                className="retro-btn text-xs px-3 py-2 rounded-lg flex items-center gap-1.5 bg-[var(--surface)] text-[var(--text-primary)] shadow-md"
+              >
+                <span>{isHost ? '🏠 Return Room to Lobby' : '🚪 Leave Game'}</span>
+              </button>
+            </div>}
+          </div>
+        )}
 
       </main>
 
       {/* Game Over Celebration Modal */}
-      {gameOverData && room && (
+      {gameOverData && room && room.selectedGame !== 'losersGamble' && (
         <GameOverModal
           isOpen={Boolean(gameOverData)}
           winnerId={gameOverData.winner}
@@ -865,73 +877,12 @@ export default function App() {
         />
       )}
 
-      {soloWumpusResult && soloWumpusGameState && soloWumpusPlayer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="solo-wumpus-result-title"
-            className="retro-box-lg w-full max-w-md space-y-4 rounded-xl bg-[var(--surface)] p-6 text-center text-[var(--text-primary)]"
-          >
-            <div className="text-4xl" aria-hidden="true">{soloWumpusResult.winner === 'team' ? '🏆' : '🕯️'}</div>
-            <h2 id="solo-wumpus-result-title" className="font-arcade text-2xl">
-              {soloWumpusResult.winner === 'team' ? 'Expedition Complete!' : 'Expedition Ended'}
-            </h2>
-            <p className="text-sm text-[var(--text-secondary)]">
-              {soloWumpusResult.reason || soloWumpusGameState.players[soloWumpusPlayer.id]?.deathReason || 'The expedition has ended.'}
-            </p>
-            <p className="font-mono text-xs font-bold">
-              Gold recovered: {soloWumpusGameState.players[soloWumpusPlayer.id]?.goldCollected || 0}
-              {' · '}
-              Score: {soloWumpusGameState.players[soloWumpusPlayer.id]?.score || 0}
-            </p>
-            <label className="mx-auto block max-w-xs text-left text-xs font-mono font-bold uppercase">
-              New dungeon difficulty
-              <select
-                value={soloNextDifficulty}
-                onChange={event => setSoloNextDifficulty(event.target.value as WumpusDifficulty)}
-                className="mt-1 block w-full rounded-lg border-2 border-[var(--border)] bg-[var(--bg-secondary)] p-2 text-sm font-medium normal-case"
-              >
-                <option value="beginner">Beginner · 4×4</option>
-                <option value="normal">Normal · 5×5</option>
-                <option value="expert">Expert · 6×6</option>
-              </select>
-            </label>
-            <div className="flex flex-wrap justify-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => startSoloWumpus(soloNextDifficulty)}
-                className="retro-btn-primary rounded-lg px-4 py-2 text-xs"
-              >
-                Play Again
-              </button>
-              <button
-                type="button"
-                onClick={() => startSoloWumpus(soloWumpusDifficulty)}
-                className="retro-btn rounded-lg px-4 py-2 text-xs"
-              >
-                New Dungeon
-              </button>
-              <button
-                type="button"
-                onClick={returnFromSoloWumpus}
-                className="retro-btn rounded-lg px-4 py-2 text-xs"
-              >
-                Return to Game Library
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Host Dialog Modal */}
       <HostModal
         isOpen={isHostModalOpen}
         onClose={() => setIsHostModalOpen(false)}
         onStartHost={handleStartHost}
         initialGameId={hostPresetGameId}
-        initialWumpusMode={hostPresetWumpusMode}
-        initialWumpusDifficulty={hostPresetWumpusDifficulty}
         defaultPlayerName={playerName}
         defaultAvatar={avatar}
       />
@@ -939,10 +890,14 @@ export default function App() {
       {/* Join Dialog Modal */}
       <JoinModal
         isOpen={isJoinModalOpen}
-        onClose={() => setIsJoinModalOpen(false)}
+        onClose={() => {
+          setIsJoinModalOpen(false);
+          setInitialJoinCode('');
+        }}
         onConnectAndJoin={handleConnectAndJoin}
         defaultPlayerName={playerName}
         defaultAvatar={avatar}
+        initialRoomCode={initialJoinCode}
         initialHost={localIp}
       />
 

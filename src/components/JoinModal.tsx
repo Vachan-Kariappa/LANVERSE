@@ -23,8 +23,9 @@ export const JoinModal: React.FC<JoinModalProps> = ({
   initialRoomCode = '',
   initialHost = ''
 }) => {
+  const defaultPort = typeof window !== 'undefined' && window.location.port ? parseInt(window.location.port, 10) : 3000;
   const [hostAddress, setHostAddress] = useState(initialHost || (typeof window !== 'undefined' ? window.location.hostname : 'localhost'));
-  const [port, setPort] = useState<number>(3000);
+  const [port, setPort] = useState<number>(defaultPort);
   const [roomCode, setRoomCode] = useState(initialRoomCode);
   const [playerName, setPlayerName] = useState(defaultPlayerName);
   const [avatar, setAvatar] = useState<AnimalAvatar>(defaultAvatar);
@@ -41,6 +42,9 @@ export const JoinModal: React.FC<JoinModalProps> = ({
         setHostAddress(initialHost);
       } else if (typeof window !== 'undefined') {
         setHostAddress(window.location.hostname || 'localhost');
+      }
+      if (typeof window !== 'undefined' && window.location.port) {
+        setPort(parseInt(window.location.port, 10) || 3000);
       }
       setErrorMessage(null);
       setIsConnecting(false);

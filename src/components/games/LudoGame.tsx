@@ -17,14 +17,13 @@ const COLOR_HEX: Record<string, string> = {
   yellow: '#F59E0B',
   blue: '#3B82F6'
 };
-
+const LUDO_START: Record<string, number> = { red: 0, green: 13, yellow: 26, blue: 39 };
 const LUDO_TRACK: Array<{ x: number; y: number }> = [
   ...Array.from({ length: 14 }, (_, x) => ({ x, y: 0 })),
   ...Array.from({ length: 13 }, (_, index) => ({ x: 13, y: index + 1 })),
   ...Array.from({ length: 13 }, (_, index) => ({ x: 12 - index, y: 13 })),
   ...Array.from({ length: 12 }, (_, index) => ({ x: 0, y: 12 - index }))
 ];
-const LUDO_START: Record<string, number> = { red: 0, green: 13, yellow: 26, blue: 39 };
 
 export const LudoGame: React.FC<LudoGameProps> = ({
   gameState,
@@ -77,7 +76,7 @@ export const LudoGame: React.FC<LudoGameProps> = ({
             <span className="text-xs font-mono font-bold text-[var(--text-secondary)]">
               Dice:
             </span>
-            <div data-ludo-die className="w-10 h-10 rounded-lg bg-white text-zinc-950 font-arcade text-xl font-bold flex items-center justify-center border-2 border-black shadow-[2px_2px_0px_rgba(0,0,0,0.5)]">
+            <div className="w-10 h-10 rounded-lg bg-white text-zinc-950 font-arcade text-xl font-bold flex items-center justify-center border-2 border-black shadow-[2px_2px_0px_rgba(0,0,0,0.5)]">
               {gameState.currentDiceRoll !== null ? gameState.currentDiceRoll : '?'}
             </div>
           </div>
@@ -95,7 +94,7 @@ export const LudoGame: React.FC<LudoGameProps> = ({
       </div>
 
       {/* 4 Player Token Status Strips */}
-      <div data-game-board="ludo-tokens" className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full rounded-xl p-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
         {players.map(p => {
           const color = gameState.playerColors[p.id] || 'red';
           const pTokens = gameState.tokens[p.id] || [];
@@ -127,7 +126,6 @@ export const LudoGame: React.FC<LudoGameProps> = ({
                   return (
                     <button
                       key={token.id}
-                      data-ludo-token={color}
                       type="button"
                       onClick={() => p.id === myPlayerId && handleTokenClick(token.id)}
                       disabled={!isEligible}
@@ -159,17 +157,14 @@ export const LudoGame: React.FC<LudoGameProps> = ({
       </div>
 
       <div className="w-full max-w-[560px] space-y-2">
-        <div
-          data-game-board="ludo-track"
-          className="relative grid aspect-square grid-cols-[repeat(14,minmax(0,1fr))] grid-rows-[repeat(14,minmax(0,1fr))] gap-0.5 overflow-hidden rounded-2xl border-[5px] border-[#59462a] bg-[#ede1c8] p-2 shadow-[5px_6px_0px_rgba(40,28,15,0.5)]"
-        >
+        <div className="relative grid aspect-square grid-cols-[repeat(14,minmax(0,1fr))] grid-rows-[repeat(14,minmax(0,1fr))] gap-0.5 rounded-2xl border-[5px] border-[#59462a] bg-[#ede1c8] p-2 shadow-[5px_6px_0px_rgba(40,28,15,0.5)]">
           {LUDO_TRACK.map((space, position) => {
             const tokens = players.flatMap(player => {
               const color = gameState.playerColors[player.id] || 'red';
               return (gameState.tokens[player.id] || [])
                 .filter(token => !token.isFinished && token.position >= 0 && token.position <= 51)
                 .filter(token => (token.position + LUDO_START[color]) % 52 === position)
-                .map(token => ({ token, color }));
+                .map(token => ({ token, color, player }));
             });
             const startColor = Object.entries(LUDO_START).find(([, start]) => start === position)?.[0];
             return (
@@ -181,16 +176,20 @@ export const LudoGame: React.FC<LudoGameProps> = ({
                 style={{ gridColumn: space.x + 1, gridRow: space.y + 1 }}
                 className="relative flex items-center justify-center rounded border border-[#8c765b] text-[8px] font-bold"
               >
-                {tokens.length ? tokens.map(({ token, color }) => (
-                  <span
-                    key={`${color}-${token.id}`}
-                    className="absolute z-10 flex h-[82%] w-[82%] items-center justify-center rounded-full border-2 border-white text-[8px] font-black text-white shadow-md"
+                {tokens.length ? tokens.map(({ token, color, player }) => (
+                  <button
+                    key={`${player.id}-${token.id}`}
+                    type="button"
+                    data-ludo-token={color}
+                    onClick={() => player.id === myPlayerId && handleTokenClick(token.id)}
+                    disabled={!isMyTurn || player.id !== myPlayerId || !gameState.eligibleTokens.includes(token.id)}
+                    className="absolute z-10 flex h-[82%] w-[82%] items-center justify-center rounded-full border-2 border-white text-[8px] font-black text-white shadow-md disabled:cursor-default"
                     style={{ background: COLOR_HEX[color], transform: `translate(${tokens.length > 1 ? ((token.id % 2) * 5 - 2) : 0}px, ${tokens.length > 1 ? (Math.floor(token.id / 2) * 5 - 2) : 0}px)` }}
-                    title={`${color} token ${token.id + 1}`}
+                    title={`${player.name}: token ${token.id + 1}`}
                   >
                     {token.id + 1}
-                  </span>
-                )) : position}
+                  </button>
+                )) : ([0, 8, 13, 21, 26, 34, 39, 47].includes(position) ? '★' : '')}
               </div>
             );
           })}

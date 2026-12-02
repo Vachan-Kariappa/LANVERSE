@@ -17,6 +17,7 @@ export class ServerLudoGame {
   private currentDiceRoll: number | null = null;
   private hasRolled: boolean = false;
   private winner: string | null = null;
+  private consecutiveSixes: number = 0;
 
   constructor(players: Player[]) {
     this.players = players;
@@ -43,13 +44,23 @@ export class ServerLudoGame {
     this.currentDiceRoll = roll;
     this.hasRolled = true;
 
+    if (roll === 6) {
+      this.consecutiveSixes += 1;
+      if (this.consecutiveSixes >= 3) {
+        this.advanceTurn(false);
+        return { success: true, roll, eligibleTokens: [] };
+      }
+    } else {
+      this.consecutiveSixes = 0;
+    }
+
     const eligible = this.getEligibleTokens(playerId, roll);
 
-    // If no token can move, turn passes automatically (unless rolled 6, which doesn't apply if none can move anyway)
+    // A player who cannot move passes immediately. This also keeps a stale
+    // "rolled" state from blocking subsequent turns.
     if (eligible.length === 0) {
-      setTimeout(() => {
-        this.advanceTurn(false);
-      }, 900);
+      this.advanceTurn(false);
+      return { success: true, roll, eligibleTokens: [] };
     }
 
     return { success: true, roll, eligibleTokens: eligible };
@@ -80,12 +91,14 @@ export class ServerLudoGame {
       // Emerge from base onto start position
       token.position = 0; // Relative to player's track
     } else {
-      token.position += roll;
-      if (token.position >= 57) {
-        token.position = 57;
-        token.isFinished = true;
-        grantExtraRoll = true; // Finishing a token grants bonus roll!
+      if (token.position + roll > 57) {
+        return { success: false, message: 'Exact dice roll required to finish' };
       }
+      token.position += roll;
+    }
+    if (token.position === 57) {
+      token.isFinished = true;
+      grantExtraRoll = true;
     }
 
     // Check capture if token is on shared main track (relative positions 0 to 51)
@@ -113,6 +126,9 @@ export class ServerLudoGame {
     // Check win condition: all 4 tokens finished
     if (playerTokens.every(t => t.isFinished)) {
       this.winner = playerId;
+      this.hasRolled = false;
+      this.currentDiceRoll = null;
+      this.consecutiveSixes = 0;
       return { success: true };
     }
 
@@ -152,6 +168,7 @@ export class ServerLudoGame {
 
     if (!keepTurn && !this.winner) {
       this.currentTurnIndex = (this.currentTurnIndex + 1) % this.players.length;
+      this.consecutiveSixes = 0;
     }
   }
 
@@ -174,7 +191,9 @@ export class ServerLudoGame {
       currentDiceRoll: this.currentDiceRoll,
       hasRolled: this.hasRolled,
       eligibleTokens: eligible,
-      winner: this.winner
+      winner: this.winner,
+      waitingForRoll: !this.hasRolled,
+      consecutiveSixes: this.consecutiveSixes
     };
   }
 }

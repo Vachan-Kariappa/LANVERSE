@@ -10,22 +10,9 @@ export interface NetworkInterfaceInfo {
 export interface ServerNetworkInfo {
   port: number;
   primaryIp: string;
-  bindAddress: string;
-  advertisedAddress: string;
   interfaces: NetworkInterfaceInfo[];
   fullUrl: string;
   wsUrl: string;
-  warning?: string;
-}
-
-const isIpv4Address = (value: string): boolean => /^\d{1,3}(?:\.\d{1,3}){3}$/.test(value);
-
-function getInterfacePriority(name: string): number {
-  const lowered = name.toLowerCase();
-  if (lowered.includes('wi-fi') || lowered.includes('wireless') || lowered.includes('wifi')) return 0;
-  if (lowered.includes('ethernet') || lowered.includes('lan') || lowered.includes('network')) return 1;
-  if (lowered.includes('vbox') || lowered.includes('virtual') || lowered.includes('docker') || lowered.includes('wsl')) return 3;
-  return 2;
 }
 
 export function getLocalNetworkInterfaces(): NetworkInterfaceInfo[] {
@@ -34,66 +21,63 @@ export function getLocalNetworkInterfaces(): NetworkInterfaceInfo[] {
 
   for (const [name, netList] of Object.entries(interfaces)) {
     if (!netList) continue;
+    const lowerName = name.toLowerCase();
+    const isVirtual =
+      lowerName.includes('docker') ||
+      lowerName.includes('veth') ||
+      lowerName.includes('wsl') ||
+      lowerName.includes('vmware') ||
+      lowerName.includes('virtualbox') ||
+      lowerName.includes('hyper-v');
 
     for (const net of netList) {
-      const address = typeof net.address === 'string' ? net.address.trim() : '';
-      if (!isIpv4Address(address)) continue;
+      // Only include IPv4 addresses
+      if (net.family === 'IPv4' || (net as any).family === 4) {
+        const isLoopback = net.internal || net.address.startsWith('127.');
 
-      const isLoopback = Boolean(net.internal) || address.startsWith('127.');
-      const isLinkLocal = address.startsWith('169.254.');
-      const isReserved = address === '0.0.0.0' || address === '255.255.255.255';
+        // Check if address is private LAN (RFC 1918: 192.168.x.x, 10.x.x.x, 172.16-31.x.x)
+        const isLan =
+          net.address.startsWith('192.168.') ||
+          net.address.startsWith('10.') ||
+          /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(net.address);
 
-      if (isReserved || isLinkLocal) continue;
-
-      const isPrivateLan =
-        address.startsWith('192.168.') ||
-        address.startsWith('10.') ||
-        /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(address);
-
-      results.push({
-        name,
-        address,
-        isPrimary: false,
-        isLoopback
-      });
-
-      if (isPrivateLan && !isLoopback) {
-        const existing = results[results.length - 1];
-        existing.isPrimary = true;
+        results.push({
+          name,
+          address: net.address,
+          isPrimary: !isLoopback && isLan && !isVirtual,
+          isLoopback
+        });
       }
     }
   }
 
+  // Ensure at least one loopback exists
   if (results.length === 0) {
     results.push({
-      name: 'loopback',
+      name: 'lo',
       address: '127.0.0.1',
       isPrimary: true,
       isLoopback: true
     });
   }
 
-  results.sort((left, right) => {
-    const leftLoopback = left.isLoopback ? 1 : 0;
-    const rightLoopback = right.isLoopback ? 1 : 0;
-    if (leftLoopback !== rightLoopback) return leftLoopback - rightLoopback;
-
-    const leftLan = left.address.startsWith('192.168.') || left.address.startsWith('10.') || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(left.address) ? 0 : 1;
-    const rightLan = right.address.startsWith('192.168.') || right.address.startsWith('10.') || /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(right.address) ? 0 : 1;
-    if (leftLan !== rightLan) return leftLan - rightLan;
-
-    const leftPriority = getInterfacePriority(left.name);
-    const rightPriority = getInterfacePriority(right.name);
-    if (leftPriority !== rightPriority) return leftPriority - rightPriority;
-
-    return left.address.localeCompare(right.address);
-  });
-
-  const primary = results.find(item => !item.isLoopback) || results[0];
-  if (primary) {
-    primary.isPrimary = true;
-    for (const candidate of results) {
-      candidate.isPrimary = candidate.address === primary.address;
+  // If none was picked as primary, pick first non-loopback LAN, or first non-loopback, or fallback
+  const hasPrimary = results.some(r => r.isPrimary);
+  if (!hasPrimary) {
+    const lanCandidate = results.find(r => !r.isLoopback && (
+      r.address.startsWith('192.168.') ||
+      r.address.startsWith('10.') ||
+      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(r.address)
+    ));
+    if (lanCandidate) {
+      lanCandidate.isPrimary = true;
+    } else {
+      const nonLoop = results.find(r => !r.isLoopback);
+      if (nonLoop) {
+        nonLoop.isPrimary = true;
+      } else if (results[0]) {
+        results[0].isPrimary = true;
+      }
     }
   }
 
@@ -102,18 +86,14 @@ export function getLocalNetworkInterfaces(): NetworkInterfaceInfo[] {
 
 export function getServerNetworkInfo(port: number): ServerNetworkInfo {
   const interfaces = getLocalNetworkInterfaces();
-  const primary = interfaces.find(item => item.isPrimary) || interfaces[0];
-  const advertisedAddress = primary?.address || '127.0.0.1';
-  const hasLanAddress = Boolean(interfaces.find(item => !item.isLoopback && item.address !== '0.0.0.0'));
+  const primary = interfaces.find(i => i.isPrimary) || interfaces[0];
+  const primaryIp = primary.address;
 
   return {
     port,
-    primaryIp: advertisedAddress,
-    bindAddress: '0.0.0.0',
-    advertisedAddress,
+    primaryIp,
     interfaces,
-    fullUrl: `http://${advertisedAddress}:${port}`,
-    wsUrl: `ws://${advertisedAddress}:${port}/ws`,
-    warning: hasLanAddress ? undefined : 'No LAN IPv4 address detected. Check Wi‑Fi/Ethernet and retry.'
+    fullUrl: `http://${primaryIp}:${port}`,
+    wsUrl: `ws://${primaryIp}:${port}/ws`
   };
 }

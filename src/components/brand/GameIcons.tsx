@@ -333,7 +333,147 @@ export const WumpusIcon: React.FC<{ size?: number; className?: string }> = ({ si
   </svg>
 );
 
+export const BlockadeIcon: React.FC<{ size?: number; className?: string }> = ({ size = 48, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <defs>
+      <linearGradient id="blockade-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#24113D" />
+        <stop offset="100%" stopColor="#080B1B" />
+      </linearGradient>
+    </defs>
+    <rect width="80" height="80" rx="16" fill="url(#blockade-bg)" stroke="#A855F7" strokeWidth="2.5" />
+    {[20, 32, 44, 56].map(pos => (
+      <React.Fragment key={pos}>
+        <line x1={pos} y1="14" x2={pos} y2="66" stroke="#8B5CF6" strokeWidth="1.5" opacity="0.5" />
+        <line x1="14" y1={pos} x2="66" y2={pos} stroke="#8B5CF6" strokeWidth="1.5" opacity="0.5" />
+      </React.Fragment>
+    ))}
+    <path d="M22 30H52V38H22z" fill="#FF2A85" stroke="#FFD6F0" strokeWidth="1.5" />
+    <path d="M42 46H58V54H42z" fill="#FF9F1C" stroke="#FFF0D0" strokeWidth="1.5" />
+    <circle cx="40" cy="40" r="7" fill="#C084FC" stroke="#FFFFFF" strokeWidth="2" />
+    <circle cx="40" cy="40" r="2" fill="#FFFFFF" />
+  </svg>
+);
+
+export const FlipSevenIcon: React.FC<{ size?: number; className?: string }> = ({ size = 48, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <defs>
+      <linearGradient id="flip-seven-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#31205D" />
+        <stop offset="100%" stopColor="#080D24" />
+      </linearGradient>
+      <linearGradient id="flip-seven-gold" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stopColor="#FFF2AE" />
+        <stop offset="50%" stopColor="#F6B942" />
+        <stop offset="100%" stopColor="#C87418" />
+      </linearGradient>
+    </defs>
+    <rect width="80" height="80" rx="16" fill="url(#flip-seven-bg)" stroke="#22D3EE" strokeWidth="2.5" />
+    <path d="M15 61H65M18 57L29 48L38 53L51 39L62 43" stroke="#8B5CF6" strokeWidth="1.5" opacity=".8" />
+    <g transform="rotate(-13 31 39)">
+      <rect x="17" y="18" width="27" height="42" rx="5" fill="#17112F" stroke="#FF4FC8" strokeWidth="2" />
+      <path d="M22 48C27 42 29 36 31 28C34 37 37 42 40 47C35 45 29 45 22 48Z" fill="#A855F7" opacity=".9" />
+      <circle cx="31" cy="33" r="4" fill="#22D3EE" />
+    </g>
+    <g transform="rotate(12 49 39)">
+      <rect x="36" y="15" width="28" height="45" rx="5" fill="#251A3E" stroke="#F6B942" strokeWidth="2.5" />
+      <path d="M42 25H58M42 50H58" stroke="#F6B942" strokeWidth="1" opacity=".8" />
+      <path d="M43 45L49 28L56 45Z" fill="url(#flip-seven-gold)" stroke="#FFF2AE" strokeWidth="1" />
+      <text x="49" y="42" textAnchor="middle" fontFamily="'Bungee', sans-serif" fontSize="16" fill="#101426">7</text>
+    </g>
+    <circle cx="16" cy="15" r="2" fill="#22D3EE" />
+    <path d="M62 12L64 17L69 19L64 21L62 26L60 21L55 19L60 17Z" fill="#FFF2AE" />
+  </svg>
+);
+
+export const WerewolfIcon: React.FC<{ size?: number; className?: string }> = ({ size = 48, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <defs>
+      <linearGradient id="werewolf-icon-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop stopColor="#31204C" />
+        <stop offset="1" stopColor="#100B1A" />
+      </linearGradient>
+      <linearGradient id="werewolf-icon-fur" x1="0" y1="0" x2="0.9" y2="1">
+        <stop stopColor="#FB7185" />
+        <stop offset="1" stopColor="#8B1E4A" />
+      </linearGradient>
+      <filter id="werewolf-icon-glow">
+        <feGaussianBlur stdDeviation="2.4" result="blur" />
+        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </defs>
+    <rect width="80" height="80" rx="16" fill="url(#werewolf-icon-bg)" stroke="#F43F5E" strokeWidth="2.5" />
+    <circle cx="56" cy="24" r="13" fill="#CBD5E1" opacity=".16" />
+    <path d="M12 61H68M18 68H62M24 75H56" stroke="#A855F7" strokeWidth="1.5" opacity=".55" />
+    <path d="M20 31L23 13L36 24L43 17L49 25L60 14L62 36L67 45L61 56L50 64H31L20 55L14 44Z"
+      fill="url(#werewolf-icon-fur)" stroke="#FECDD3" strokeWidth="2" strokeLinejoin="round" />
+    <path d="M26 40L38 44L30 48Z" fill="#FDE68A" filter="url(#werewolf-icon-glow)" />
+    <path d="M56 40L44 44L52 48Z" fill="#FDE68A" filter="url(#werewolf-icon-glow)" />
+    <path d="M35 53L40 58L45 53L43 60H37Z" fill="#FFF1F2" />
+    <circle cx="18" cy="20" r="1.5" fill="#22D3EE" />
+    <circle cx="65" cy="29" r="1.5" fill="#F9A8D4" />
+  </svg>
+);
+
+export const FutureKingdomIcon: React.FC<{ size?: number; className?: string }> = ({ size = 48, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <defs>
+      <linearGradient id="future-kingdom-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop stopColor="#1E1510" />
+        <stop offset="1" stopColor="#0B0907" />
+      </linearGradient>
+      <linearGradient id="future-kingdom-gold" x1="0" y1="0" x2="1" y2="1">
+        <stop stopColor="#FFF1A8" />
+        <stop offset=".5" stopColor="#D4AF37" />
+        <stop offset="1" stopColor="#7A1C1C" />
+      </linearGradient>
+    </defs>
+    <rect x="2" y="2" width="76" height="76" rx="16" fill="url(#future-kingdom-bg)" stroke="#B8860B" strokeWidth="2.5" />
+    <path d="M18 55L22 29L32 38L40 20L48 38L58 29L62 55Z" fill="url(#future-kingdom-gold)" stroke="#E8D8B5" strokeWidth="2" strokeLinejoin="round" />
+    <circle cx="22" cy="27" r="3" fill="#E8D8B5" />
+    <circle cx="40" cy="18" r="3.5" fill="#1B365D" stroke="#E8D8B5" strokeWidth="1" />
+    <circle cx="58" cy="27" r="3" fill="#1E4D2B" />
+    <path d="M16 55H64V64H16Z" fill="#7A1C1C" stroke="#D4AF37" strokeWidth="2" />
+    <path d="M24 60H56" stroke="#E8D8B5" strokeWidth="1.5" opacity=".75" />
+  </svg>
+);
+
 // Master Dispatcher Component
+const LosersGambleIcon: React.FC<{ size: number; className: string }> = ({ size, className }) => (
+  <svg width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <defs>
+      <linearGradient id="losers-gamble-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop stopColor="#21143B" />
+        <stop offset="1" stopColor="#0B1028" />
+      </linearGradient>
+      <linearGradient id="losers-gamble-gold" x1="0" y1="0" x2="1" y2="1">
+        <stop stopColor="#FFF1A8" />
+        <stop offset="0.5" stopColor="#FBBF24" />
+        <stop offset="1" stopColor="#D97706" />
+      </linearGradient>
+      <filter id="losers-gamble-glow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="2.2" result="blur" />
+        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </defs>
+    <rect x="2" y="2" width="76" height="76" rx="17" fill="url(#losers-gamble-bg)" stroke="#A855F7" strokeWidth="2.5" />
+    <path d="M12 59H68M18 65H62" stroke="#22D3EE" strokeOpacity="0.45" strokeWidth="1.5" />
+    <path d="M11 57L20 50L29 43L38 36L47 29L56 22L67 14" stroke="#EC4899" strokeOpacity="0.4" strokeWidth="1.3" />
+    <g transform="rotate(-13 31 39)">
+      <rect x="17" y="18" width="27" height="41" rx="4" fill="#14152D" stroke="#22D3EE" strokeWidth="2" />
+      <path d="M21 22H40V55H21Z" stroke="#22D3EE" strokeOpacity="0.35" />
+      <path d="M30.5 31L33 36L38 36.5L34.5 40L35.5 45L30.5 42.5L26 45L27 40L23 36.5L28 36Z" fill="#22D3EE" filter="url(#losers-gamble-glow)" />
+    </g>
+    <g transform="rotate(12 49 41)">
+      <rect x="37" y="21" width="27" height="41" rx="4" fill="#22162C" stroke="url(#losers-gamble-gold)" strokeWidth="2.4" />
+      <path d="M41 25H60V58H41Z" stroke="#FBBF24" strokeOpacity="0.35" />
+      <path d="M42 34L49 28L56 34L49 40Z" fill="#FBBF24" fillOpacity="0.9" />
+      <path d="M42 45L49 39L56 45L49 51Z" fill="#EC4899" fillOpacity="0.9" />
+      <circle cx="49" cy="39.5" r="3" fill="#FFF7D6" filter="url(#losers-gamble-glow)" />
+    </g>
+  </svg>
+);
+
 export const GameIcon: React.FC<GameIconProps> = ({
   gameId,
   size = 48,
@@ -362,6 +502,16 @@ export const GameIcon: React.FC<GameIconProps> = ({
         return <NineMensMorrisIcon size={size} className={className} />;
       case 'wumpus':
         return <WumpusIcon size={size} className={className} />;
+      case 'blockade':
+        return <BlockadeIcon size={size} className={className} />;
+      case 'flipSeven':
+        return <FlipSevenIcon size={size} className={className} />;
+      case 'werewolf':
+        return <WerewolfIcon size={size} className={className} />;
+      case 'losersGamble':
+        return <LosersGambleIcon size={size} className={className} />;
+      case 'futureKingdom':
+        return <FutureKingdomIcon size={size} className={className} />;
       default:
         return <ChessIcon size={size} className={className} />;
     }

@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { ChessGameState, ChessTimeControl, Player } from '../../src/types/game';
+import { ChessColourChoice, ChessGameState, ChessTimeControl, Player } from '../../src/types/game';
 
 const TIME_LIMITS: Record<ChessTimeControl, number> = {
   '3min': 3 * 60 * 1000,
@@ -23,24 +23,36 @@ export class ServerChessGame {
   private winner: string | null = null;
   private winReason: string | null = null;
 
-  constructor(players: Player[], timeControl: ChessTimeControl = '10min', startedAt: number = Date.now()) {
+  constructor(players: Player[], timeControl: ChessTimeControl = '10min', colourChoice: ChessColourChoice = 'white') {
     this.chess = new Chess();
     this.timeControl = timeControl;
-    this.whitePlayerId = players[0]?.id || '';
-    this.blackPlayerId = players[1]?.id || '';
+    let host = players.find(player => player.isHost) || players[0];
+    let guest = players.find(player => player.id !== host?.id);
+
+    if (colourChoice === 'random') {
+      const hostWhite = Math.random() < 0.5;
+      this.whitePlayerId = hostWhite ? (host?.id || '') : (guest?.id || '');
+      this.blackPlayerId = hostWhite ? (guest?.id || '') : (host?.id || '');
+    } else if (colourChoice === 'black') {
+      this.blackPlayerId = host?.id || '';
+      this.whitePlayerId = guest?.id || '';
+    } else {
+      this.whitePlayerId = host?.id || '';
+      this.blackPlayerId = guest?.id || '';
+    }
     const initialTime = TIME_LIMITS[timeControl];
     this.whiteRemainingMs = initialTime;
     this.blackRemainingMs = initialTime;
     this.activeColor = timeControl === 'classic' ? null : 'w';
-    this.lastUpdateTimestamp = startedAt;
+    this.lastUpdateTimestamp = Date.now();
   }
 
-  public updateClock(serverNow: number = Date.now()): void {
+  public updateClock(): void {
     if (this.timeControl === 'classic' || this.winner || !this.activeColor) {
       return;
     }
 
-    const now = Math.max(serverNow, this.lastUpdateTimestamp);
+    const now = Date.now();
     const elapsed = now - this.lastUpdateTimestamp;
     this.lastUpdateTimestamp = now;
 
@@ -61,14 +73,8 @@ export class ServerChessGame {
     }
   }
 
-  public makeMove(
-    playerId: string,
-    from: string,
-    to: string,
-    promotion: string = 'q',
-    acceptedAt: number = Date.now()
-  ): { success: boolean; message?: string } {
-    this.updateClock(acceptedAt);
+  public makeMove(playerId: string, from: string, to: string, promotion: string = 'q'): { success: boolean; message?: string } {
+    this.updateClock();
 
     if (this.winner) {
       return { success: false, message: 'Game has already ended' };
@@ -104,7 +110,7 @@ export class ServerChessGame {
       // Switch clock
       if (this.timeControl !== 'classic') {
         this.activeColor = this.chess.turn();
-        this.lastUpdateTimestamp = Math.max(acceptedAt, this.lastUpdateTimestamp);
+        this.lastUpdateTimestamp = Date.now();
       }
 
       // Check game over
@@ -119,7 +125,6 @@ export class ServerChessGame {
         else if (this.chess.isInsufficientMaterial()) reason = 'Insufficient material';
         this.winReason = reason;
         this.activeColor = null;
-        this.winner = 'draw';
       }
 
       return { success: true };
@@ -142,11 +147,14 @@ export class ServerChessGame {
   }
 
   public getWinner(): { winner: string | null; reason?: string } {
+    if (!this.winner && this.chess.isDraw()) {
+      return { winner: 'draw', reason: this.winReason || 'Draw' };
+    }
     return { winner: this.winner, reason: this.winReason || undefined };
   }
 
-  public getState(serverNow: number = Date.now()): ChessGameState {
-    this.updateClock(serverNow);
+  public getState(): ChessGameState {
+    this.updateClock();
 
     return {
       fen: this.chess.fen(),

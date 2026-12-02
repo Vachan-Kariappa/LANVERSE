@@ -23,5 +23,14 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-server",
+    "dist-desktop",
+    "desktop-build",
+    "src-tauri/target",
+    "coverage"
+  ]
 }

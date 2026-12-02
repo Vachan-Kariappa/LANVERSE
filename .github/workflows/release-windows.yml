@@ -12,38 +12,97 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install dependencies
-        run: npm install
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-      - name: Build and package Windows installer + portable ZIP
-        run: npm run build:windows
+      - name: Install npm dependencies
+        run: npm ci
 
-      - name: Verify package artifacts are non-empty
+      - name: Install Windows release tooling
+        run: npm ci --prefix scripts/release-tooling
+
+      - name: Validate release version
         shell: pwsh
         run: |
-          $installer = Get-ChildItem release -Filter '*-x64.exe' | Where-Object { $_.Name -notmatch 'uninstaller' } | Select-Object -First 1
-          $portable = Get-ChildItem release -Filter '*-x64.zip' | Select-Object -First 1
-          if (-not $installer -or $installer.Length -lt 10000000) { throw 'Installer missing or unexpectedly small.' }
-          if (-not $portable -or $portable.Length -lt 10000000) { throw 'Portable ZIP missing or unexpectedly small.' }
-          Get-ChildItem release | Format-Table Name, Length
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          "LANVERSE_VERSION=$version" >> $env:GITHUB_ENV
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$version") {
+            throw "Tag ${{ github.ref_name }} does not match package version $version."
+          }
 
-      - name: Upload build artifacts
+      - name: Lint and type-check
+        run: npm run lint
+
+      - name: Production build check
+        run: npm run build
+
+      - name: Run game, multiplayer, and security regression suites
+        shell: pwsh
+        run: |
+          $tests = @(
+            'test-all-games.ts',
+            'test-blockade.ts',
+            'test-flip-seven.ts',
+            'test-future-kingdom.ts',
+            'test-losers-gamble.ts',
+            'test-werewolf.ts',
+            'test-websocket-e2e.ts',
+            'test-blockade-websocket-e2e.ts',
+            'test-flip-seven-websocket-e2e.ts',
+            'test-future-kingdom-websocket-e2e.ts',
+            'test-losers-gamble-websocket-e2e.ts',
+            'test-werewolf-websocket-e2e.ts',
+            'test-private-game-state-websocket-e2e.ts',
+            'test-resume-e2e.ts',
+            'test-bot-automation.ts',
+            'test-bot-chess.ts',
+            'test-player-capacity.ts',
+            'test-stress-bounded.ts'
+          )
+          foreach ($test in $tests) {
+            Write-Host "Running $test"
+            npx tsx "scripts\$test"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Audit Windows release tooling
+        run: npm audit --prefix scripts/release-tooling
+
+      - name: Build Electron Windows package
+        run: npm run build:windows
+
+      - name: Audit packaged Electron dependencies
+        run: npm audit --prefix desktop-build --omit=dev
+
+      - name: Assemble release files and checksums
+        run: npm run finalize:release
+
+      - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: LANVERSE-Windows-x64
+          name: LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64
           path: |
-            release/*-x64.exe
-            release/*-x64.zip
+            release/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64/LANVERSE-${{ env.LANVERSE_VERSION }}-x64.exe
+            release/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64.zip
+            release/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64/SHA256SUMS.txt
+            release/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64/RELEASE_NOTES.md
           if-no-files-found: error
           retention-days: 30
 
@@ -51,7 +110,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          name: LANVERSE v${{ env.LANVERSE_VERSION }}
+          generate_release_notes: false
+          body_path: RELEASE_NOTES.md
           files: |
-            release/*-x64.exe
-            release/*-x64.zip
+            release/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64/LANVERSE-${{ env.LANVERSE_VERSION }}-x64.exe
+            release/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64.zip
+            release/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64/SHA256SUMS.txt
+            release/LANVERSE-${{ env.LANVERSE_VERSION }}-Windows-x64/RELEASE_NOTES.md

@@ -48,7 +48,10 @@ export class ServerNineMensMorrisGame {
   private piecesOnBoard: Record<string, number> = {};
   private mustRemoveOpponentPiece: boolean = false;
   private winner: string | null = null;
+  private isDraw: boolean = false;
   private lastMillFormed: boolean = false;
+  private positionHistory: Map<string, number> = new Map();
+  private movementMoveCount: number = 0;
 
   constructor(players: Player[]) {
     this.players = players;
@@ -63,6 +66,7 @@ export class ServerNineMensMorrisGame {
       this.unplacedPieces[p.id] = 9;
       this.piecesOnBoard[p.id] = 0;
     });
+    this.recordPosition();
   }
 
   public placePiece(playerId: string, pointId: number): { success: boolean; message?: string } {
@@ -79,6 +83,7 @@ export class ServerNineMensMorrisGame {
     point.ownerId = playerId;
     this.unplacedPieces[playerId] -= 1;
     this.piecesOnBoard[playerId] += 1;
+    this.recordPosition();
 
     // Check if a mill was formed
     const formedMill = this.isMillFormedAt(pointId, playerId);
@@ -116,6 +121,12 @@ export class ServerNineMensMorrisGame {
     // Execute move
     fromPt.ownerId = null;
     toPt.ownerId = playerId;
+    this.movementMoveCount += 1;
+    this.recordPosition();
+    if (this.movementMoveCount >= 100) {
+      this.isDraw = true;
+      return { success: true };
+    }
 
     // Check if new mill formed at destination
     const formedMill = this.isMillFormedAt(toId, playerId);
@@ -155,6 +166,7 @@ export class ServerNineMensMorrisGame {
     this.piecesOnBoard[opponentId] -= 1;
     this.mustRemoveOpponentPiece = false;
     this.lastMillFormed = false;
+    this.recordPosition();
 
     // Check win condition on opponent:
     // If placing phase done and opponent has < 3 pieces on board -> win
@@ -183,23 +195,13 @@ export class ServerNineMensMorrisGame {
     this.currentTurnIndex = (this.currentTurnIndex + 1) % this.players.length;
     const nextPid = this.players[this.currentTurnIndex]?.id;
 
-    // Check if next player has any legal moves when placing phase is over
-    if (nextPid && (this.unplacedPieces[nextPid] || 0) === 0) {
-      if (this.piecesOnBoard[nextPid] < 3) {
-        // Less than 3 pieces remaining
-        this.winner = this.players.find(p => p.id !== nextPid)?.id || null;
-      } else if (this.piecesOnBoard[nextPid] > 3) {
-        // Must have at least 1 adjacent empty space
-        const hasMoves = this.hasAnyLegalMoves(nextPid);
-        if (!hasMoves) {
-          // Trapped!
-          this.winner = this.players.find(p => p.id !== nextPid)?.id || null;
-        }
-      }
-    }
+    if (nextPid) this.checkPositionWinOrDraw(nextPid);
   }
 
   private hasAnyLegalMoves(playerId: string): boolean {
+    if (this.piecesOnBoard[playerId] === 3) {
+      return this.points.some(p => p.ownerId === null);
+    }
     const playerPoints = this.points.filter(p => p.ownerId === playerId).map(p => p.id);
     return playerPoints.some(pt => {
       const neighbors = ADJACENCY[pt] || [];
@@ -207,8 +209,35 @@ export class ServerNineMensMorrisGame {
     });
   }
 
+  private checkPositionWinOrDraw(playerId: string): void {
+    if (this.winner || this.isDraw) return;
+
+    const playerOnBoard = this.piecesOnBoard[playerId] || 0;
+    if ((this.unplacedPieces[playerId] || 0) === 0 && playerOnBoard < 3) {
+      this.winner = this.players.find(p => p.id !== playerId)?.id || null;
+      return;
+    }
+
+    const placementComplete = this.players.every(p => (this.unplacedPieces[p.id] || 0) === 0);
+    if (placementComplete && playerOnBoard >= 3 && !this.hasAnyLegalMoves(playerId)) {
+      this.winner = this.players.find(p => p.id !== playerId)?.id || null;
+      return;
+    }
+
+    const position = this.points.map(p => p.ownerId || '-').join('');
+    const repetitions = this.positionHistory.get(position) || 0;
+    if (placementComplete && repetitions >= 3) {
+      this.isDraw = true;
+    }
+  }
+
+  private recordPosition(): void {
+    const position = this.points.map(p => p.ownerId || '-').join('');
+    this.positionHistory.set(position, (this.positionHistory.get(position) || 0) + 1);
+  }
+
   public getWinner(): string | null {
-    return this.winner;
+    return this.winner || (this.isDraw ? 'draw' : null);
   }
 
   public getState(): NineMensMorrisGameState {
@@ -232,6 +261,7 @@ export class ServerNineMensMorrisGame {
       currentTurn: currentPid,
       mustRemoveOpponentPiece: this.mustRemoveOpponentPiece,
       winner: this.winner,
+      isDraw: this.isDraw,
       lastMillFormed: this.lastMillFormed
     };
   }

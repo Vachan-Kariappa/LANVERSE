@@ -5,9 +5,9 @@ import {
   WumpusDirection,
   WumpusDiscoveredRoom,
   WumpusGameState,
-  WumpusGameMode,
   WumpusKnowledgeAnnotation,
   WumpusLogEntry,
+  WumpusMode,
   WumpusPlayerState
 } from '../../src/types/game';
 
@@ -31,7 +31,7 @@ const DIR_OFFSETS: Record<WumpusDirection, [number, number]> = {
 export class ServerWumpusGame {
   private gridSize: number;
   private difficulty: WumpusDifficulty;
-  private mode: WumpusGameMode;
+  private mode: WumpusMode;
   private exitPos: [number, number] = [0, 0];
   private wumpusPos: [number, number];
   private wumpusAlive: boolean = true;
@@ -46,7 +46,7 @@ export class ServerWumpusGame {
   private winner: string | null = null;
   private winReason?: string;
 
-  constructor(players: Player[], difficulty: WumpusDifficulty = 'normal', mode: WumpusGameMode = 'cooperative') {
+  constructor(players: Player[], difficulty: WumpusDifficulty = 'normal', mode: WumpusMode = 'cooperative') {
     this.difficulty = difficulty;
     this.mode = mode;
     this.gridSize = difficulty === 'beginner' ? 4 : difficulty === 'normal' ? 5 : 6;
@@ -366,16 +366,45 @@ export class ServerWumpusGame {
     return { success: true };
   }
 
+  public handleDisconnect(playerId: string): void {
+    const player = this.players[playerId];
+    if (!player || !player.alive || player.escaped) return;
+
+    player.alive = false;
+    player.deathReason = 'Adventurer disconnected from the expedition.';
+    this.logEvent(`${player.name} disconnected and is no longer blocking the expedition.`, 'system');
+    this.checkAndAdvanceTurn();
+  }
+
   private checkAndAdvanceTurn(): void {
     const pList = Object.values(this.players);
     const activePlayers = pList.filter(p => p.alive && !p.escaped);
+
+    if (this.mode === 'cooperative') {
+      const hasRetrievedGold = pList.some(p => p.escaped && p.goldCollected > 0);
+      if (hasRetrievedGold && this.teamGoldRemaining === 0) {
+        this.isGameOver = true;
+        this.winner = 'team';
+        this.winReason = 'Expedition succeeded! The team retrieved all gold and escaped!';
+        return;
+      }
+      if (activePlayers.length > 0 && pList.every(p => p.escaped || !p.alive)) {
+        const escapedWithGold = pList.some(p => p.escaped && p.goldCollected > 0);
+        if (escapedWithGold) {
+          this.isGameOver = true;
+          this.winner = 'team';
+          this.winReason = 'Expedition succeeded! Surviving adventurers brought gold to safety!';
+          return;
+        }
+      }
+    }
 
     if (activePlayers.length === 0) {
       this.isGameOver = true;
       const anyEscapedWithGold = pList.some(p => p.escaped && p.goldCollected > 0);
       const anyEscaped = pList.some(p => p.escaped);
 
-      if (this.mode === 'cooperative' || this.mode === 'solo') {
+      if (this.mode === 'cooperative') {
         if (anyEscapedWithGold) {
           this.winner = 'team';
           this.winReason = 'Expedition succeeded! The team retrieved the gold and escaped!';

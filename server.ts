@@ -16,20 +16,11 @@ const isProd = process.env.NODE_ENV === 'production';
 async function startServer() {
   const app = express();
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 });
 
-  const advertisedNetwork = getServerNetworkInfo(PORT);
-  const roomManager = new RoomManager(PORT, advertisedNetwork.primaryIp);
-  wss.on('connection', (ws, request) => {
-    console.info(`[ws] accepted remote=${request.socket.remoteAddress || 'unknown'}`);
+  const roomManager = new RoomManager(PORT);
+  wss.on('connection', (ws) => {
     roomManager.handleConnection(ws);
-  });
-  server.on('close', () => {
-    roomManager.shutdown();
-    console.info('[server] shutdown complete');
-  });
-  server.on('error', error => {
-    console.error('[server] error:', error);
   });
 
   app.use(express.json());
@@ -42,7 +33,11 @@ async function startServer() {
 
   // Health check
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', app: 'LANVERSE', version: '1.0.0' });
+    res.json({
+      status: 'ok',
+      app: 'LANVERSE',
+      version: process.env.LANVERSE_VERSION || process.env.npm_package_version || 'development'
+    });
   });
 
   // Mount Vite in dev mode, or static dist in production
@@ -70,32 +65,12 @@ async function startServer() {
 
   server.listen(PORT, '0.0.0.0', () => {
     const netInfo = getServerNetworkInfo(PORT);
-    console.info(`[server] started port=${PORT} host=0.0.0.0`);
     console.log(`\n==============================================`);
     console.log(`🚀 LANVERSE Server Listening on port ${PORT}`);
     console.log(`📡 Localhost:     http://localhost:${PORT}`);
     console.log(`🌐 LAN Address:   http://${netInfo.primaryIp}:${PORT}`);
     console.log(`🔌 WebSocket:     ws://${netInfo.primaryIp}:${PORT}/ws`);
     console.log(`==============================================\n`);
-  });
-
-  let shuttingDown = false;
-  const shutdown = (signal: NodeJS.Signals) => {
-    if (shuttingDown) return;
-    shuttingDown = true;
-    console.info(`[server] shutdown requested signal=${signal}`);
-    roomManager.shutdown();
-    for (const client of wss.clients) {
-      client.close(1001, 'LANVERSE server is shutting down');
-    }
-    wss.close(() => {
-      server.close();
-    });
-  };
-  process.once('SIGINT', shutdown);
-  process.once('SIGTERM', shutdown);
-  process.once('exit', () => {
-    console.info('[server] process exiting');
   });
 }
 

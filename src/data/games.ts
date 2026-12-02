@@ -2,6 +2,102 @@ import { GameCatalogItem } from '../types/game';
 
 export const GAMES_CATALOG: GameCatalogItem[] = [
   {
+    id: 'futureKingdom',
+    name: 'FUTURE KINGDOM',
+    subtitle: 'Rule Your Realm. Outsmart Every Rival.',
+    description: 'A medieval illuminated strategy card game of secret decrees, royal combos, simultaneous combat and mighty Eagle ascension.',
+    category: 'Strategy / Card Warfare',
+    minPlayers: 2,
+    maxPlayers: 6,
+    estimatedTime: '20–40 mins',
+    badgeColor: '#D4AF37',
+    iconName: 'Crown',
+    rules: [
+      'Each ruler begins with 3 Hearts and secretly seals a 5-Champion decree.',
+      'Every Champion fights every rival Champion using the canonical 10-Champion matchup circle.',
+      'Lowest Net Glory loses Hearts; simultaneous zero-Glory rounds heal before Round 12.',
+      'Activate at most one Royal Combo per round, and ascend through three qualifying combos.',
+      'Mighty Eagle ignores bans and becomes a devastating one-card army.'
+    ]
+  },
+  {
+    id: 'losersGamble',
+    name: 'LOSER’S GAMBLE',
+    subtitle: 'Read the Table. Trust Your Instincts.',
+    description: 'Arrange five cosmic cards, lock in your private prediction, and see who can read the table best across three rounds.',
+    category: 'Strategy / Card Deduction',
+    minPlayers: 1,
+    maxPlayers: 4,
+    estimatedTime: '5–10 mins',
+    badgeColor: '#FBBF24',
+    iconName: 'Coins',
+    rules: [
+      'The server deals a hidden arrangement of five unique cards each round.',
+      'Arrange your own five-card prediction and lock it in before the timer ends.',
+      'Each exact position scores 10 points; a perfect five-card prediction earns a 20-point bonus.',
+      'Round results reveal every prediction and the dealt arrangement.',
+      'Play three rounds against the automated House.'
+    ]
+  },
+  {
+    id: 'werewolf',
+    name: 'WEREWOLF',
+    subtitle: 'Trust No One. Survive the Night.',
+    description: 'Unmask the hidden pack, use secret night powers, debate suspicious players, and vote to save the village before dawn.',
+    category: 'Social Deduction / Party',
+    minPlayers: 5,
+    maxPlayers: 8,
+    estimatedTime: '20–35 mins',
+    badgeColor: '#E11D48',
+    iconName: 'Moon',
+    rules: [
+      'Roles are privately assigned by the server and revealed only to their player.',
+      'At night, Werewolves choose a victim, the Seer investigates and the Doctor protects.',
+      'During the day, discuss and vote to eliminate a suspect or Skip.',
+      'The Hunter may take one player with them when eliminated.',
+      'The Village wins by eliminating every Werewolf; the pack wins at parity.'
+    ]
+  },
+  {
+    id: 'flipSeven',
+    name: 'FLIP SEVEN',
+    subtitle: 'Push Your Luck. Beat the Odds.',
+    description: 'Build a streak of unique cosmic cards, stack modifiers and time your stay before the deck turns against you.',
+    category: 'Card / Strategy',
+    minPlayers: 2,
+    maxPlayers: 8,
+    estimatedTime: '15–30 mins',
+    badgeColor: '#22D3EE',
+    iconName: 'Layers',
+    rules: [
+      'On your turn, Hit to draw or Stay to bank your round score.',
+      'A duplicate number busts you for the round unless your Second Chance shield saves you.',
+      'Seven distinct numbers immediately end the round and earn a 15-point bonus.',
+      'Modifiers add to your score; ×2 doubles your unique-number total.',
+      'Freeze banks a target player immediately. Flip Three makes a target draw up to three cards.',
+      'The first player to reach 200 points wins; a tie at the winning score starts a tiebreaker.'
+    ]
+  },
+  {
+    id: 'blockade',
+    name: 'BLOCKADE',
+    subtitle: 'Build Your Walls. Break Their Path.',
+    description: 'A neon tactical race on a 9×9 board. Move your pawn, jump opponents, and deploy walls carefully—every player must retain a route to their goal.',
+    category: 'Strategy',
+    minPlayers: 2,
+    maxPlayers: 4,
+    estimatedTime: '10–20 mins',
+    badgeColor: '#C026D3',
+    iconName: 'Grid',
+    rules: [
+      'Duel: two players start on opposite center cells with 10 walls each.',
+      'Free-for-All: four players start on each board edge with 5 walls each.',
+      'On each turn, move one cell, jump or sidestep around pawns, or place one two-segment wall.',
+      'Walls cannot overlap or cross, and every wall must leave every player a path to their goal edge.',
+      'The first player to reach their opposite goal edge wins.'
+    ]
+  },
+  {
     id: 'chess',
     name: 'Chess',
     subtitle: 'Classic 8×8 Duel with Master Time Controls',
@@ -62,7 +158,7 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     description: 'Each player receives a unique 5×5 bingo card with numbers 1–75. Listen for the caller, daub your card, and hit Bingo when lines or corners complete.',
     category: 'Party',
     minPlayers: 2,
-    maxPlayers: 5,
+    maxPlayers: 8,
     estimatedTime: '8–12 mins',
     badgeColor: '#FF6B6B',
     iconName: 'Hash',
@@ -80,7 +176,7 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     description: 'Race to shed all your cards by matching color or number. Play devastating Skips, Reverses, Draw Twos, and Wild Draw Fours — and remember to call UNO!',
     category: 'Casual',
     minPlayers: 2,
-    maxPlayers: 5,
+    maxPlayers: 6,
     estimatedTime: '10–15 mins',
     badgeColor: '#FFD600',
     iconName: 'Layers',

@@ -1,0 +1,9 @@
+{
+  "name": "lanverse-release-tooling",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Pinned Windows release metadata tooling for LANVERSE",
+  "devDependencies": {
+    "rcedit": "5.0.2"
+  }
+}

@@ -80,7 +80,7 @@ export const DotsAndBoxesGame: React.FC<DotsAndBoxesGameProps> = ({
       </div>
 
       {/* Grid of Dots, Lines & Boxes */}
-      <div data-game-board="dots-and-boxes" className="p-6 sm:p-8 rounded-2xl bg-[var(--surface)] border-4 border-[var(--border)] shadow-[4px_4px_0px_var(--shadow-color)] flex flex-col items-center justify-center select-none">
+      <div className="p-6 sm:p-8 rounded-2xl bg-[var(--surface)] border-4 border-[var(--border)] shadow-[4px_4px_0px_var(--shadow-color)] flex flex-col items-center justify-center select-none">
         
         {Array.from({ length: size }, (_, r) => (
           <React.Fragment key={`row-${r}`}>
@@ -100,7 +100,6 @@ export const DotsAndBoxesGame: React.FC<DotsAndBoxesGameProps> = ({
                         type="button"
                         onClick={() => handleLineClick('h', r, c, hLine.claimedBy !== null)}
                         disabled={!isMyTurn || hLine.claimedBy !== null}
-                        data-dots-line="horizontal"
                         className={`w-16 sm:w-20 h-3 sm:h-4 transition-all ${
                           hLine.claimedBy !== null
                             ? 'shadow-sm'
@@ -134,7 +133,6 @@ export const DotsAndBoxesGame: React.FC<DotsAndBoxesGameProps> = ({
                           type="button"
                           onClick={() => handleLineClick('v', r, c, vLine.claimedBy !== null)}
                           disabled={!isMyTurn || vLine.claimedBy !== null}
-                          data-dots-line="vertical"
                           className={`w-3 sm:w-4 h-16 sm:h-20 transition-all ${
                             vLine.claimedBy !== null
                               ? 'shadow-sm'
@@ -151,7 +149,6 @@ export const DotsAndBoxesGame: React.FC<DotsAndBoxesGameProps> = ({
                       {/* Box Interior (between vertical lines) */}
                       {c < size - 1 && box && (
                         <div
-                          data-dots-box
                           className="w-16 sm:w-20 h-16 sm:h-20 flex items-center justify-center font-arcade text-sm font-bold transition-all"
                           style={{
                             backgroundColor: box.claimedBy ? `${getPlayerColor(box.claimedBy)}33` : 'transparent',

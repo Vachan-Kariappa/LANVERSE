@@ -8,6 +8,7 @@ interface Message {
   payload: {
     room?: {
       code: string;
+      players?: Array<{ isReady: boolean }>;
       gameState?: {
         cards?: Record<string, unknown>;
       };
@@ -16,7 +17,11 @@ interface Message {
   };
 }
 
-function waitForMessage(ws: WebSocket, expectedType: string): Promise<Message> {
+function waitForMessage(
+  ws: WebSocket,
+  expectedType: string,
+  predicate: (message: Message) => boolean = () => true
+): Promise<Message> {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => {
       cleanup();
@@ -25,7 +30,7 @@ function waitForMessage(ws: WebSocket, expectedType: string): Promise<Message> {
 
     const onMessage = (raw: WebSocket.RawData) => {
       const message = JSON.parse(raw.toString()) as Message;
-      if (message.type !== expectedType) return;
+      if (message.type !== expectedType || !predicate(message)) return;
       cleanup();
       resolve(message);
     };
@@ -78,7 +83,7 @@ async function main(): Promise<void> {
     const room = (await created).payload.room;
     if (!room) throw new Error('Host did not receive a room');
 
-    for (let index = 1; index < 5; index++) {
+    for (let index = 1; index < 8; index++) {
       const player = await connect(url);
       sockets.push(player);
       const joined = waitForMessage(player, 'ROOM_JOINED');
@@ -89,26 +94,38 @@ async function main(): Promise<void> {
       await joined;
     }
 
-    const sixthPlayer = await connect(url);
-    sockets.push(sixthPlayer);
-    const rejectedJoin = waitForMessage(sixthPlayer, 'ERROR');
-    sixthPlayer.send(JSON.stringify({
+    const overflowPlayer = await connect(url);
+    sockets.push(overflowPlayer);
+    const rejectedJoin = waitForMessage(overflowPlayer, 'ERROR');
+    overflowPlayer.send(JSON.stringify({
       type: 'JOIN_ROOM',
-      payload: { roomCode: room.code, playerName: 'Player 6', avatar: 'hamster' }
+      payload: { roomCode: room.code, playerName: 'Player 9', avatar: 'hamster' }
     }));
     const error = await rejectedJoin;
-    if (!error.payload.message?.includes('maximum capacity of 5')) {
+    if (!error.payload.message?.includes('8-player limit for Bingo Party')) {
       throw new Error(`Unexpected capacity rejection: ${error.payload.message}`);
     }
+
+    const allPlayersReady = waitForMessage(
+      host,
+      'ROOM_UPDATE',
+      message => message.payload.room?.players?.length === 8 &&
+        message.payload.room.players.every(player => player.isReady)
+    );
+    for (const socket of sockets.slice(0, 8)) {
+      socket.send(JSON.stringify({ type: 'SET_READY', payload: { isReady: true } }));
+    }
+    await allPlayersReady;
 
     const started = waitForMessage(host, 'GAME_STARTED');
     host.send(JSON.stringify({ type: 'START_GAME' }));
     const startMessage = await started;
-    const cards = startMessage.payload.room?.gameState?.cards;
-    if (!cards || Object.keys(cards).length !== 5) {
-      throw new Error('The server did not start a five-player Bingo match');
+    const startedRoom = startMessage.payload.room;
+    const cards = startedRoom?.gameState?.cards;
+    if (startedRoom?.players?.length !== 8 || !cards || Object.keys(cards).length !== 1) {
+      throw new Error('The server did not start an eight-player Bingo match');
     }
-    console.log('✓ Room capacity rejects player 6 and starts Bingo with exactly 5 players');
+    console.log('✓ Room capacity rejects player 9 and starts Bingo with exactly 8 players');
   } finally {
     for (const socket of sockets) socket.terminate();
     await new Promise(resolve => setTimeout(resolve, 100));

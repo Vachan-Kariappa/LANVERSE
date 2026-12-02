@@ -2,9 +2,9 @@ const { app, BrowserWindow, shell, dialog } = require('electron');
 const path = require('path');
 const http = require('http');
 const { pathToFileURL } = require('url');
+const packageMetadata = require(path.join(__dirname, 'package.json'));
 
 let mainWindow = null;
-let serverModulePromise = null;
 const DEFAULT_PORT = Number.parseInt(process.env.PORT || '3000', 10);
 let activePort = DEFAULT_PORT;
 
@@ -55,7 +55,7 @@ function createWindow() {
     minHeight: 640,
     title: 'LANVERSE — Your Network. Your Universe.',
     backgroundColor: '#110c22',
-    icon: path.join(__dirname, '..', 'assets', 'lanverse-icon.png'),
+    icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
@@ -73,7 +73,8 @@ function createWindow() {
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith(`http://127.0.0.1:${activePort}/`) && !url.startsWith(`http://localhost:${activePort}/`)) {
+    if (!url.startsWith(`http://127.0.0.1:${activePort}/`) &&
+        !url.startsWith(`http://localhost:${activePort}/`)) {
       event.preventDefault();
     }
   });
@@ -84,14 +85,13 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   try {
+    process.env.LANVERSE_VERSION = packageMetadata.version;
     activePort = await findAvailablePort(DEFAULT_PORT);
     process.env.PORT = String(activePort);
     process.env.NODE_ENV = 'production';
 
-    // server.js is bundled as ESM. The app package is type=module, while this Electron entry is .cjs.
-    const serverPath = path.join(app.getAppPath(), 'dist-server', 'server.js');
-    serverModulePromise = import(pathToFileURL(serverPath).href);
-    await serverModulePromise;
+    const serverPath = path.join(__dirname, 'dist-server', 'server.js');
+    await import(pathToFileURL(serverPath).href);
     await waitForHealth(activePort);
     createWindow();
   } catch (error) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Network, Heart } from 'lucide-react';
+import { Network, Terminal, Heart, Download } from 'lucide-react';
 import { MascotCat } from './brand/MascotCat';
 import { soundService } from '../services/sound';
 
@@ -52,8 +52,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
             </span>
             <p className="text-[11px] font-mono">
               1. One computer launches LANVERSE and clicks <strong>Host Game</strong> to start the room.<br />
-              2. Other computers or phones on the same network enter the host's displayed <strong>IP address and port</strong> plus the <strong>Room Code</strong>.<br />
-              3. The connection runs directly over the local network; actual latency depends on the network and devices.
+              2. Other computers or phones on the same network enter the host's <strong>IP address</strong>, <strong>Port (3000)</strong>, and <strong>Room Code</strong>.<br />
+              3. The connection connects directly over the local network with instant zero-lag response.
             </p>
           </div>
         </div>
@@ -73,6 +73,42 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
                 {dev}
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Desktop Packaging Info & Direct Downloads */}
+        <div className="p-3.5 rounded-lg bg-[var(--bg-secondary)]/70 border border-[var(--border-subtle)] space-y-2 text-xs text-[var(--text-secondary)]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 font-bold font-mono text-[var(--text-primary)]">
+              <Download className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              Windows Desktop Executable
+            </div>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/20">
+              LAN Ready
+            </span>
+          </div>
+          <p className="text-[11px] font-mono leading-relaxed">
+            The full Node.js server runtime, WebSocket engine, and offline UI are bundled directly inside the Windows release (`LANVERSE.exe`). End users do not need Node.js, Python, or any developer tools!
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+            <a
+              href="/downloads/LANVERSE-Windows-x64.zip"
+              download="LANVERSE-Windows-x64.zip"
+              onClick={() => soundService.playClick()}
+              className="retro-btn-primary text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 font-mono text-center flex-1 shadow-sm"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download Windows Package (.zip)</span>
+            </a>
+            <a
+              href="/downloads/LANVERSE.exe"
+              download="LANVERSE.exe"
+              onClick={() => soundService.playClick()}
+              className="retro-btn text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 font-mono text-center shadow-sm"
+              title="Download standalone executable directly"
+            >
+              <span>LANVERSE.exe</span>
+            </a>
           </div>
         </div>
 

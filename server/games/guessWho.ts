@@ -1,51 +1,57 @@
-import { GuessWhoGameState, PersonaCharacter, Player } from '../../src/types/game';
+import { GuessWhoCollection, GuessWhoGameState, PersonaCharacter, PersonaTrait, Player } from '../../src/types/game';
 
-export const CHARACTERS_ROSTER: PersonaCharacter[] = [
-  { id: 1, name: 'Alex', traits: { gender: 'male', hairColor: 'brown', hasGlasses: true, hasHat: false, hasFacialHair: true, expression: 'smile', accessory: 'none' } },
-  { id: 2, name: 'Bianca', traits: { gender: 'female', hairColor: 'blonde', hasGlasses: false, hasHat: true, hasFacialHair: false, expression: 'smile', accessory: 'earring' } },
-  { id: 3, name: 'Carlos', traits: { gender: 'male', hairColor: 'black', hasGlasses: false, hasHat: false, hasFacialHair: true, expression: 'smirk', accessory: 'scarf' } },
-  { id: 4, name: 'Daphne', traits: { gender: 'female', hairColor: 'ginger', hasGlasses: true, hasHat: false, hasFacialHair: false, expression: 'smile', accessory: 'earring' } },
-  { id: 5, name: 'Ethan', traits: { gender: 'male', hairColor: 'blonde', hasGlasses: true, hasHat: true, hasFacialHair: false, expression: 'serious', accessory: 'none' } },
-  { id: 6, name: 'Fiona', traits: { gender: 'female', hairColor: 'black', hasGlasses: false, hasHat: false, hasFacialHair: false, expression: 'smirk', accessory: 'badge' } },
-  { id: 7, name: 'Gabriel', traits: { gender: 'male', hairColor: 'brown', hasGlasses: false, hasHat: true, hasFacialHair: true, expression: 'smile', accessory: 'scarf' } },
-  { id: 8, name: 'Hannah', traits: { gender: 'female', hairColor: 'white', hasGlasses: true, hasHat: false, hasFacialHair: false, expression: 'smile', accessory: 'none' } },
-  { id: 9, name: 'Isaac', traits: { gender: 'male', hairColor: 'white', hasGlasses: true, hasHat: false, hasFacialHair: true, expression: 'serious', accessory: 'badge' } },
-  { id: 10, name: 'Jasmine', traits: { gender: 'female', hairColor: 'ginger', hasGlasses: false, hasHat: true, hasFacialHair: false, expression: 'smirk', accessory: 'earring' } },
-  { id: 11, name: 'Kai', traits: { gender: 'male', hairColor: 'black', hasGlasses: true, hasHat: false, hasFacialHair: false, expression: 'smile', accessory: 'none' } },
-  { id: 12, name: 'Luna', traits: { gender: 'female', hairColor: 'blonde', hasGlasses: true, hasHat: false, hasFacialHair: false, expression: 'smirk', accessory: 'scarf' } },
-  { id: 13, name: 'Mason', traits: { gender: 'male', hairColor: 'ginger', hasGlasses: false, hasHat: true, hasFacialHair: true, expression: 'smile', accessory: 'none' } },
-  { id: 14, name: 'Nora', traits: { gender: 'female', hairColor: 'brown', hasGlasses: false, hasHat: false, hasFacialHair: false, expression: 'smile', accessory: 'badge' } },
-  { id: 15, name: 'Oscar', traits: { gender: 'male', hairColor: 'brown', hasGlasses: true, hasHat: true, hasFacialHair: false, expression: 'smirk', accessory: 'earring' } },
-  { id: 16, name: 'Penny', traits: { gender: 'female', hairColor: 'black', hasGlasses: true, hasHat: true, hasFacialHair: false, expression: 'serious', accessory: 'scarf' } },
-  { id: 17, name: 'Quinn', traits: { gender: 'male', hairColor: 'blonde', hasGlasses: false, hasHat: false, hasFacialHair: true, expression: 'smile', accessory: 'badge' } },
-  { id: 18, name: 'Rosa', traits: { gender: 'female', hairColor: 'white', hasGlasses: false, hasHat: true, hasFacialHair: false, expression: 'smile', accessory: 'earring' } },
-  { id: 19, name: 'Sam', traits: { gender: 'male', hairColor: 'white', hasGlasses: false, hasHat: false, hasFacialHair: false, expression: 'smirk', accessory: 'none' } },
-  { id: 20, name: 'Tara', traits: { gender: 'female', hairColor: 'brown', hasGlasses: true, hasHat: false, hasFacialHair: false, expression: 'serious', accessory: 'scarf' } }
-];
+const everydayNames = ['Aiden','Bea','Carlos','Dina','Eli','Farah','Gabe','Holly','Ira','Juno','Kian','Leona','Milo','Nia','Omar','Pia','Remy','Sana','Theo','Uma','Vern','Wren','Xavi','Zara'];
+const fantasyNames = ['Alaric','Bria','Celand','Dovelia','Elowen','Fenric','Gwyn','Haldor','Ilyra','Jorah','Kael','Luma','Morven','Neris','Orrin','Pyra','Quill','Ravelle','Seren','Tarin','Ulric','Vesper','Ysra','Zephyr'];
+const cartoonNames = ['Ace','Bibi','Coco','Dash','Echo','Fizz','Gem','Hugo','Ivy','Jax','Kiki','Lumi','Mochi','Nova','Ollie','Pip','Rumi','Sparky','Tango','Uni','Violet','Wally','Yoyo','Ziggy'];
+
+const hairColors: PersonaTrait['hairColor'][] = ['black','blonde','brown','ginger','white'];
+const expressions: PersonaTrait['expression'][] = ['smile','smirk','serious'];
+const accessories: PersonaTrait['accessory'][] = ['none','earring','scarf','badge'];
+
+function makeCollection(collection: GuessWhoCollection, names: string[]): PersonaCharacter[] {
+  return names.map((name, index) => ({
+    id: index + 1,
+    name,
+    collection,
+    image: `/assets/guess-who/${collection}/${String(index + 1).padStart(2,'0')}-${name.toLowerCase()}.svg`,
+    traits: {
+      gender: index % 2 === 0 ? 'male' : 'female',
+      hairColor: hairColors[index % hairColors.length],
+      hasGlasses: index % 3 === 0,
+      hasHat: index % 4 === 1,
+      hasFacialHair: index % 5 === 2,
+      expression: expressions[index % expressions.length],
+      accessory: accessories[index % accessories.length]
+    }
+  }));
+}
+
+export const GUESS_WHO_COLLECTIONS: Record<GuessWhoCollection, PersonaCharacter[]> = {
+  everyday: makeCollection('everyday', everydayNames),
+  fantasy: makeCollection('fantasy', fantasyNames),
+  cartoon: makeCollection('cartoon', cartoonNames)
+};
+
+export const CHARACTERS_ROSTER = GUESS_WHO_COLLECTIONS.everyday;
 
 export class ServerGuessWhoGame {
   private players: Player[];
   private assignedPersonas: Record<string, PersonaCharacter> = {};
   private flippedCards: Record<string, number[]> = {};
   private currentTurnIndex: number = 0;
-  private questionLog: {
-    id: string;
-    askerId: string;
-    responderId: string;
-    question: string;
-    answer: 'yes' | 'no';
-    answeredAt: number;
-  }[] = [];
+  private questionLog: { askerId: string; question: string; answer: 'yes' | 'no' }[] = [];
   private currentQuestion: string | undefined;
-  private currentQuestionId: string | undefined;
-  private currentQuestionAskerId: string | undefined;
   private gameStatus: 'asking' | 'answering' | 'ended' = 'asking';
   private winner: string | null = null;
+  private collection: GuessWhoCollection;
+  private characters: PersonaCharacter[];
 
-  constructor(players: Player[]) {
+  constructor(players: Player[], collection: GuessWhoCollection = 'everyday') {
     this.players = players;
+    this.collection = GUESS_WHO_COLLECTIONS[collection] ? collection : 'everyday';
+    this.characters = GUESS_WHO_COLLECTIONS[this.collection];
     // Shuffle and assign secret personas
-    const shuffled = [...CHARACTERS_ROSTER].sort(() => Math.random() - 0.5);
+    const shuffled = [...this.characters].sort(() => Math.random() - 0.5);
     players.forEach((p, i) => {
       this.assignedPersonas[p.id] = shuffled[i % shuffled.length];
       this.flippedCards[p.id] = [];
@@ -64,48 +70,31 @@ export class ServerGuessWhoGame {
       return { success: false, message: 'Waiting for previous answer' };
     }
 
-    const cleanQuestion = question.trim().slice(0, 300);
-    if (!cleanQuestion) return { success: false, message: 'Enter a question before sending it.' };
-    if (this.players.length !== 2) return { success: false, message: 'Guess Who requires exactly two players.' };
-
-    this.currentQuestion = cleanQuestion;
-    this.currentQuestionId = `question_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    this.currentQuestionAskerId = playerId;
+    this.currentQuestion = question;
     this.gameStatus = 'answering';
     return { success: true };
   }
 
-  public answerQuestion(playerId: string, answer: 'yes' | 'no', questionId: string): { success: boolean; message?: string } {
+  public answerQuestion(playerId: string, answer: 'yes' | 'no'): { success: boolean; message?: string } {
     if (this.winner) return { success: false, message: 'Game has already ended' };
 
     // The other player must answer
     const currentPid = this.players[this.currentTurnIndex]?.id;
-    if (!this.players.some(player => player.id === playerId) || playerId === currentPid) {
+    if (playerId === currentPid) {
       return { success: false, message: 'You cannot answer your own question' };
     }
 
-    if (this.gameStatus !== 'answering' || !this.currentQuestion || !this.currentQuestionId || !this.currentQuestionAskerId) {
+    if (this.gameStatus !== 'answering' || !this.currentQuestion) {
       return { success: false, message: 'No pending question to answer' };
-    }
-    if (questionId !== this.currentQuestionId) {
-      return { success: false, message: 'That reply belongs to a different question. Answer the current question.' };
-    }
-    if (answer !== 'yes' && answer !== 'no') {
-      return { success: false, message: 'Choose yes or no to answer the question.' };
     }
 
     this.questionLog.push({
-      askerId: this.currentQuestionAskerId,
-      id: this.currentQuestionId,
-      responderId: playerId,
+      askerId: currentPid,
       question: this.currentQuestion,
-      answer,
-      answeredAt: Date.now()
+      answer
     });
 
     this.currentQuestion = undefined;
-    this.currentQuestionId = undefined;
-    this.currentQuestionAskerId = undefined;
     this.gameStatus = 'asking';
     this.currentTurnIndex = (this.currentTurnIndex + 1) % this.players.length;
     return { success: true };
@@ -148,16 +137,24 @@ export class ServerGuessWhoGame {
 
   public getState(): GuessWhoGameState {
     return {
-      characters: CHARACTERS_ROSTER,
+      characters: this.characters.map(character => ({ ...character })),
       assignedPersonas: { ...this.assignedPersonas },
       flippedCards: { ...this.flippedCards },
+      collection: this.collection,
       currentTurn: this.players[this.currentTurnIndex]?.id || '',
-      questionLog: this.questionLog.map(entry => ({ ...entry })),
+      questionLog: [...this.questionLog],
       winner: this.winner,
       gameStatus: this.gameStatus,
-      currentQuestion: this.currentQuestion,
-      currentQuestionId: this.currentQuestionId,
-      currentQuestionAskerId: this.currentQuestionAskerId
+      currentQuestion: this.currentQuestion
+    };
+  }
+
+  public getStateForPlayer(playerId: string): GuessWhoGameState {
+    const state = this.getState();
+    const ownSecret = this.assignedPersonas[playerId];
+    return {
+      ...state,
+      assignedPersonas: ownSecret ? { [playerId]: ownSecret } : {}
     };
   }
 }

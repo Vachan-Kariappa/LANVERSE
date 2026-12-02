@@ -68,9 +68,6 @@ export const ColorCardsGame: React.FC<ColorCardsGameProps> = ({
     return (
       <button
         key={card.id}
-        data-color-card
-        data-card-color={card.color}
-        data-card-value={card.value}
         type="button"
         onClick={onClick}
         disabled={!isPlayable}
@@ -103,7 +100,7 @@ export const ColorCardsGame: React.FC<ColorCardsGameProps> = ({
       <div className="flex flex-wrap items-center justify-center gap-4 w-full">
         {gameState.turnOrder.filter(pid => pid !== myPlayerId).map(pid => {
           const p = players.find(player => player.id === pid);
-          const handCount = gameState.hands[pid]?.length || 0;
+          const handCount = gameState.handCounts[pid] ?? gameState.hands[pid]?.length ?? 0;
           const isTurn = currentPid === pid;
 
           return (
@@ -128,13 +125,12 @@ export const ColorCardsGame: React.FC<ColorCardsGameProps> = ({
       </div>
 
       {/* Middle Arena: Discard Pile & Draw Deck */}
-      <div data-game-board="color-cards-arena" className="flex flex-col sm:flex-row items-center justify-center gap-6 my-2 p-6 rounded-2xl bg-[var(--bg-secondary)] border-2 border-[var(--border)] shadow-[4px_4px_0px_var(--shadow-color)]">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-6 my-2 p-6 rounded-2xl bg-[var(--bg-secondary)] border-2 border-[var(--border)] shadow-[4px_4px_0px_var(--shadow-color)]">
         
         {/* Draw Deck */}
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"
-            data-color-card-back
             onClick={handleDraw}
             disabled={!isMyTurn}
             className={`w-20 h-28 rounded-xl border-3 border-white bg-zinc-900 shadow-[2px_2px_0px_rgba(0,0,0,0.6)] flex flex-col items-center justify-center p-2 transition-all ${
